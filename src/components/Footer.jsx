@@ -1,9 +1,8 @@
-
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { fetchLastUpdated } from '../api/articles.js'
 import { useLanguage } from '../context/LanguageContext.jsx'
 
-// Minimal footer rendered on every page.
 export default function Footer() {
   const { language } = useLanguage()
   const [lastUpdate, setLastUpdate] = useState(null)
@@ -35,17 +34,48 @@ export default function Footer() {
 
   return (
     <footer className="foot">
-      <div className="wrap row">
-        <div className="c">
-          Tyo Pratama Priyanto Putra © {new Date().getFullYear()}
-          {formattedDate &&
-            ` · ${isId ? 'Terakhir diperbarui' : 'Last update'}: ${formattedDate}`}
+      <div className="wrap foot-inner">
+        <div className="foot-brand-col">
+          <Link
+            to="/"
+            className="foot-wordmark"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            <span>
+              ty<em>0oo</em>.
+            </span>
+          </Link>
+          <div className="c">
+            Tyo Pratama Priyanto Putra © {new Date().getFullYear()}
+            {formattedDate &&
+              ` · ${isId ? 'Terakhir diperbarui' : 'Last update'}: ${formattedDate}`}
+          </div>
         </div>
 
         <div className="s">
-          <a href="mailto:tyopriyantoputra@gmail.com">
-            Email
+          <Link to="/blog">{isId ? 'Tulisan' : 'Writing'}</Link>
+          <a
+            href="https://www.linkedin.com/in/tyo-pratama/"
+            target="_blank"
+            rel="me noreferrer"
+          >
+            LinkedIn ↗
           </a>
+          {/* <a
+            href="https://github.com/tyoprataama"
+            target="_blank"
+            rel="me noreferrer"
+          >
+            GitHub ↗
+          </a> */}
+          <a href="mailto:tyopriyantoputra@gmail.com">Email</a>
+          <button
+            type="button"
+            className="top-btn"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            {isId ? 'Ke atas ↑' : 'Top ↑'}
+          </button>
         </div>
       </div>
     </footer>

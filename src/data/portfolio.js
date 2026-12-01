@@ -1,43 +1,54 @@
-// Static portfolio content (projects + experience + skills).
-export const projects = [
-  {
+// Static portfolio content (projects + experience + skills) with bilingual support.
+export const projects = [{
     featured: true,
     number: '01',
     tags: [{
       label: 'Analytic',
-      color: 'coral'
-    }],
+      color: 'coral',
+    }, ],
+    category: 'Analytic',
+    categoryId: 'Analitik',
     title: 'Keuanganku — Personal Finance Tracker & Reporting Dashboard',
-    desc: "Web application for tracking personal income and expenses, built with authentication and a demo mode featuring dummy data for instant exploration. Keuanganku transforms raw financial entries into clear, actionable insights through interactive dashboards, helping users monitor cash flow, spending categories, and financial trends over time. Designed with a focus on data clarity and usability, the app demonstrates end-to-end skills in data modeling, secure authentication, and business-style reporting.",
+    titleId: 'Keuanganku — Aplikasi Pencatatan & Dashboard Pelaporan Keuangan',
+    desc: 'Web application for tracking personal income and expenses, built with authentication and a demo mode featuring dummy data for instant exploration. Keuanganku transforms raw financial entries into clear, actionable insights through interactive dashboards, helping users monitor cash flow, spending categories, and financial trends over time. Designed with a focus on data clarity and usability, the app demonstrates end-to-end skills in data modeling, secure authentication, and business-style reporting.',
+    descId: 'Aplikasi web untuk memantau pemasukan dan pengeluaran pribadi yang dilengkapi autentikasi serta mode demo interaktif. Keuanganku mengubah catatan transaksi mentah menjadi wawasan arus kas, kategori belanja, dan tren keuangan yang jernih melalui dashboard analitik terstruktur.',
     tech: ['Web', 'Data Modeling', 'Financial Tracking'],
     links: 'https://tyoprataama.github.io/finance',
-  }, 
+  },
   {
     featured: true,
     number: '02',
     tags: [{
         label: 'Analytic',
-        color: 'coral'
+        color: 'coral',
       },
       {
         label: 'Web',
-        color: 'mint'
+        color: 'mint',
       },
     ],
+    category: 'Analytic · Web',
+    categoryId: 'Analitik · Web',
     title: 'Taniku - Field Management Resource',
+    titleId: 'Taniku — Sistem Manajemen Sumber Daya Lapangan',
     desc: 'Built interactive data models and visual farm reports called Taniku. Integrated multiple data sources to support operational decision making and business performance monitoring.',
+    descId: 'Membangun model data interaktif dan pelaporan visual pertanian bernama Taniku yang mengintegrasikan berbagai sumber data lapangan untuk mendukung pengambilan keputusan operasional dan pemantauan kinerja usaha.',
     tech: ['Web', 'Data Modeling', 'Business Reporting'],
-    links: 'https://tyoprataama.github.io/project',
+    links: 'https://tyoprataama.github.io/taniku',
   },
   {
     featured: true,
     number: '03',
     tags: [{
       label: 'Team Project',
-      color: 'blue'
-    }],
+      color: 'blue',
+    }, ],
+    category: 'Team Project · OHS Audit',
+    categoryId: 'Proyek Tim · Audit K3',
     title: 'Comprehensive OHS Field Audit: Industrial Sugar Mill Djombang Baru',
+    titleId: 'Audit Lapangan K3 Komprehensif: Pabrik Gula Djombang Baru',
     desc: "A comprehensive Occupational Health and Safety (OHS) audit conducted at PT Sinergi Gula Nusantara. This report provides a full 360 degree safety analysis, covering mechanical (PTP/PAPA), electrical, and fire safety systems, while ensuring compliance with KEMNAKER's national standards for OSH Management Systems (SMK3) and industrial ergonomics.",
+    descId: 'Audit Keselamatan dan Kesehatan Kerja (K3) menyeluruh di PT Sinergi Gula Nusantara yang mencakup analisis keselamatan mekanik (PTP/PAPA), kelistrikan, penanggulangan kebakaran, ergonomi industri, serta evaluasi kepatuhan standar nasional SMK3 Kemnaker.',
     tech: ['SMK3 Standards', 'Risk Mitigation', 'Industrial Hygiene', 'Regulatory Compliance'],
   },
   {
@@ -45,15 +56,19 @@ export const projects = [
     number: '04',
     tags: [{
         label: 'Web',
-        color: 'mint'
+        color: 'mint',
       },
       {
         label: 'Team Project',
-        color: 'mint'
+        color: 'mint',
       },
     ],
+    category: 'Web · Team Project',
+    categoryId: 'Web · Proyek Tim',
     title: 'Resource Management System',
+    titleId: 'Sistem Manajemen Sumber Daya Internal',
     desc: 'Designed and implemented an internal resource tracking website for SoftwareSeni Indonesia. Coordinated a cross functional team using SCRUM to deliver the project on schedule.',
+    descId: 'Merancang dan mengimplementasikan situs web pelacakan sumber daya internal untuk SoftwareSeni Indonesia, serta mengoordinasikan alur kerja tim lintas fungsi menggunakan metodologi SCRUM tepat waktu.',
     tech: ['TypeScript', 'Material UI', 'SCRUM'],
   },
 ]
@@ -61,43 +76,56 @@ export const projects = [
 export const experiences = [{
     accent: 'mint',
     period: 'Mar 2026',
+    periodId: 'Mar 2026',
     title: 'Ahli K3 Umum (AK3U)',
+    titleId: 'Ahli K3 Umum (AK3U)',
     company: '(Kementerian Tenaga Kerja & Badan Nasional Sertifikasi Profesi) · Certified',
+    companyId: '(Kementerian Ketenagakerjaan & BNSP) · Tersertifikasi',
     desc: 'Certified in hazard identification, risk assessment, accident prevention, safety management systems, and emergency response procedures. Competent in safety monitoring, reporting, and regulatory compliance evaluation.',
+    descId: 'Tersertifikasi dalam identifikasi bahaya, penilaian risiko, pencegahan kecelakaan kerja, sistem manajemen K3 (SMK3), dan prosedur tanggap darurat. Kompeten dalam pengawasan keselamatan, pelaporan, serta evaluasi kepatuhan regulasi.',
   },
   {
     accent: 'coral',
     period: 'Oct 2023 to Present',
+    periodId: 'Okt 2023 – Sekarang',
     title: 'Farm & Livestock Operations',
+    titleId: 'Operasional Pertanian & Peternakan',
     company: 'Family Agricultural Business · Kediri',
+    companyId: 'Usaha Agrikultur Keluarga · Kediri',
     desc: 'Managing end to end agricultural operations across multiple land sites, covering seedling preparation, planting, crop maintenance, irrigation management, and sugarcane harvesting. Coordinating daily schedules, monitoring field conditions, and maintaining operational records for family owned farming and livestock activities.',
+    descId: 'Mengelola operasional pertanian dari hulu ke hilir di berbagai lokasi lahan meliputi pembibitan, penanaman, perawatan tanaman, irigasi, hingga panen tebu. Mengoordinasikan jadwal harian, memantau kondisi lapangan, dan mengelola pencatatan operasional pertanian serta peternakan keluarga.',
   },
   {
     accent: 'blue',
     period: '2022 · 2024',
+    periodId: '2022 · 2024',
     title: 'Fresh Graduate Academy',
+    titleId: 'Fresh Graduate Academy',
     company: 'Apprenticeship',
+    companyId: 'Pelatihan & Magang Analitik Data',
     desc: 'Led data preparation, modeling, and visualization using Power BI. Delivered analysis and reports to support strategic business decisions for key stakeholders.',
+    descId: 'Memimpin persiapan data, pemodelan, dan visualisasi interaktif menggunakan Power BI, serta menyusun analisis dan laporan strategis guna mendukung pengambilan keputusan pemangku kepentingan.',
   },
   {
     accent: 'amber',
     period: 'Aug to Oct 2022',
+    periodId: 'Agu – Okt 2022',
     title: 'Frontend Developer Intern',
+    titleId: 'Frontend Developer Intern',
     company: 'SoftwareSeni Indonesia · Internship',
+    companyId: 'SoftwareSeni Indonesia · Magang',
     desc: 'Designed and implemented a resource management website using React and TypeScript. Coordinated team workflow using SCRUM project management methodology.',
+    descId: 'Merancang dan membangun situs manajemen sumber daya menggunakan React dan TypeScript serta berkolaborasi dalam tim menggunakan metodologi manajemen proyek SCRUM.',
   },
 ]
 
 // Rotating skill chips shown in the hero marquee.
 export const skills = [
-  'Data Analysis',
-  'Power BI',
-  'Excel',
-  'React',
-  'TypeScript',
-  'SCRUM',
-  'K3 / SMK3',
-  'Risk Assessment',
-  'Operations',
-  'Reporting',
+  'OHS / SMK3',
+  'Hazard Identification & Risk Assessment',
+  'Industrial Operations',
+  'Operational Administration',
+  'Logistics & Procurement',
+  'Cost Control',
+  'Data Analysis & Reporting',
 ]

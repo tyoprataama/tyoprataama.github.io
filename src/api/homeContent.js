@@ -3,32 +3,44 @@ import { supabase } from '../lib/supabase.js'
 export const DEFAULT_HOME_CONTENT = {
   hero: {
     eyebrow: 'Available for work',
-    titleText: 'Turning economics, data and field safety into real impact.',
+    eyebrowId: 'Terbuka untuk peluang kerja',
+    titleText: 'Turning economics, #data# and field *safety* into real *impact.*',
+    titleTextId: 'Mengubah ekonomi, #data#, dan *keselamatan* kerja menjadi *dampak nyata.*',
     titleLine1: 'Turning economics, data',
     titleLine2: 'and field',
     emphasis1: 'safety',
     titleLine3: 'into real',
     emphasis2: 'impact.',
     subtitle: 'Fresh graduate blending economics, data analysis, software, and real operational experience. Certified in Occupational Health & Safety (AK3 Umum), building toward Indonesia’s mining & resource industry.',
+    subtitleId: 'Lulusan ekonomi yang memadukan analisis data, perangkat lunak, dan pengalaman operasional nyata di lapangan. Tersertifikasi Ahli K3 Umum, berfokus membangun karier di industri pertambangan & sumber daya Indonesia.',
     basedIn: 'Kediri, East Java, ID',
+    basedInId: 'Kediri, Jawa Timur, ID',
     focus: 'Mining & Resource Industry',
+    focusId: 'Industri Pertambangan & Sumber Daya',
     workButton: 'Selected work',
+    workButtonId: 'Pekerjaan pilihan',
     blogButton: 'Read my writing',
+    blogButtonId: 'Baca tulisan saya',
   },
   about: {
     profile: 'An economics graduate from IAIN Kediri, certified in Occupational Health & Safety (AK3 Umum), currently managing family owned agricultural operations in East Java.',
+    profileId: 'Lulusan Ekonomi dari IAIN Kediri yang tersertifikasi Ahli K3 Umum (AK3U), saat ini mengelola operasional pertanian dan peternakan keluarga di Jawa Timur.',
     details: 'My background spans financial analysis, real field operations, data, and software engineering. I want to move into Indonesia’s mining and resource industry, bringing an analytical mindset, operational discipline, and K3 certification to contribute from day one.',
+    detailsId: 'Latar belakang saya mencakup analisis keuangan, operasional lapangan, pengolahan data, serta rekayasa perangkat lunak. Saya siap berkontribusi di industri pertambangan dan sumber daya Indonesia dengan pola pikir analitis, disiplin operasional, dan sertifikasi K3 sejak hari pertama.',
   },
   facts: [
-    { k: 'Education', v: '3.56', s: ' / 4.00 GPA' },
-    { k: 'Certification', v: 'AK3 Umum', s: ' BNSP & Kemnaker' },
-    { k: 'Discipline', v: 'Data', s: ' & Operations' },
-    { k: 'Focus', v: 'Mining', s: ' & Resource' },
+    { k: 'Education', kId: 'Pendidikan', v: '3.56', vId: '3,56', s: ' / 4.00 GPA', sId: ' / 4,00 IPK' },
+    { k: 'Certification', kId: 'Sertifikasi', v: 'AK3 Umum', vId: 'AK3 Umum', s: ' BNSP & Kemnaker', sId: ' BNSP & Kemnaker' },
+    { k: 'Discipline', kId: 'Disiplin', v: 'Data', vId: 'Data', s: ' & Operations', sId: ' & Operasional' },
+    { k: 'Focus', kId: 'Fokus', v: 'Mining', vId: 'Tambang', s: ' & Resource', sId: ' & Sumber Daya' },
   ],
   contact: {
     eyebrow: 'Let’s work together',
+    eyebrowId: 'Mari berkolaborasi',
     titleLead: 'Say',
+    titleLeadId: 'Sapa',
     titleEmphasis: 'hello.',
+    titleEmphasisId: 'saya.',
     email: 'tyopriyantoputra@gmail.com',
     profileImage: 'assets/profile.JPG',
   },
@@ -37,8 +49,25 @@ export const DEFAULT_HOME_CONTENT = {
 export async function fetchHomeContent() {
   const { data, error } = await supabase.from('home_content').select('*').eq('id', 1).maybeSingle()
   if (error) throw error
+  const legacyJoinedTitle =
+    data?.hero?.titleLine1 || data?.hero?.titleLine2 || data?.hero?.emphasis1
+      ? [
+          data?.hero?.titleLine1 ?? DEFAULT_HOME_CONTENT.hero.titleLine1,
+          data?.hero?.titleLine2 ?? DEFAULT_HOME_CONTENT.hero.titleLine2,
+          data?.hero?.emphasis1 ?? DEFAULT_HOME_CONTENT.hero.emphasis1,
+          data?.hero?.titleLine3 ?? DEFAULT_HOME_CONTENT.hero.titleLine3,
+          data?.hero?.emphasis2 ?? DEFAULT_HOME_CONTENT.hero.emphasis2,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : ''
+
   return {
-    hero: { ...DEFAULT_HOME_CONTENT.hero, ...(data?.hero || {}), titleText: data?.hero?.titleText || [data?.hero?.titleLine1 ?? DEFAULT_HOME_CONTENT.hero.titleLine1, data?.hero?.titleLine2 ?? DEFAULT_HOME_CONTENT.hero.titleLine2, data?.hero?.emphasis1 ?? DEFAULT_HOME_CONTENT.hero.emphasis1, data?.hero?.titleLine3 ?? DEFAULT_HOME_CONTENT.hero.titleLine3, data?.hero?.emphasis2 ?? DEFAULT_HOME_CONTENT.hero.emphasis2].filter(Boolean).join(' ') },
+    hero: {
+      ...DEFAULT_HOME_CONTENT.hero,
+      ...(data?.hero || {}),
+      titleText: data?.hero?.titleText || legacyJoinedTitle || DEFAULT_HOME_CONTENT.hero.titleText,
+    },
     about: { ...DEFAULT_HOME_CONTENT.about, ...(data?.about || {}) },
     facts: Array.isArray(data?.facts) && data.facts.length ? data.facts : DEFAULT_HOME_CONTENT.facts,
     contact: { ...DEFAULT_HOME_CONTENT.contact, ...(data?.contact || {}) },
