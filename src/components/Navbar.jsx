@@ -88,7 +88,7 @@ export default function Navbar() {
         >
           {/* <span className="brand-mark" aria-hidden="true" /> */}
           <span>
-            ty<em>0oo</em>.
+            ty<em>0oo</em>
           </span>
         </Link>
 

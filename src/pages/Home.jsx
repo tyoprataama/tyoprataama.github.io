@@ -261,7 +261,7 @@ export default function Home() {
 
         <div className="wrap hero-layout">
           <div className="hero-main">
-            <div
+            {/* <div
               className="lead-eyebrow fade"
               aria-label={isEn ? 'Portfolio owner identity' : 'Identitas pemilik portofolio'}
             >
@@ -269,7 +269,7 @@ export default function Home() {
               <span className="eyebrow">
                 Tyo Pratama Priyanto Putra · {localized(hero, 'eyebrow')}
               </span>
-            </div>
+            </div> */}
 
             <h1 className="fade fade-d1 hero-title">
               {renderHeroTitle(
