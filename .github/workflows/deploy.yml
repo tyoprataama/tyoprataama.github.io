@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Articles are written in /admin without a push; rebuild daily so Google gets their HTML + sitemap.
+  schedule:
+    - cron: '0 18 * * *'
 
 permissions:
   contents: read

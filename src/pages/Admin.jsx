@@ -13,6 +13,21 @@ import {
   sortPinnedThenDate,
   dateTimeLabel,
 } from '../lib/helpers.js'
+import { AdminFallback, AdminListSkeleton, Loading } from '../components/Skeletons.jsx'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
 import ImageInput from '../components/ImageInput.jsx'
 import {
   fetchArticles,
@@ -28,6 +43,25 @@ const EMPTY = {
   tag: 'Career', tagColor: 'blue', isPinned: false, picture: false,
   urlPicture: '', body: [{ type: 'paragraph', text: '' }],
   titleEn: '', slugEn: '', subtitleEn: '', tagEn: '', bodyEn: [],
+}
+
+const BLOCK_TYPES = ['paragraph', 'heading', 'blockquote', 'pullquote', 'image']
+
+function OptionSelect({ value, onChange, options, label, className }) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label} className={className}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option} value={option}>
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
 }
 
 // ── Login ───────────────────────────────────────────────
@@ -48,21 +82,18 @@ function LoginForm() {
 
   return (
     <main className="relative z-[1] mx-auto flex min-h-[80vh] max-w-[420px] flex-col justify-center px-6">
-      <div className="glass rounded-card p-9 shadow-soft">
-        <h1 className="mb-1 font-serif text-[1.8rem] text-ink">Admin Login</h1>
+      <Card className="p-9 shadow-soft">
+        <h1 className="mb-1 text-[1.8rem] text-ink">Admin Login</h1>
         <p className="mb-6 text-[0.85rem] text-ink-secondary">Masuk untuk mengelola artikel.</p>
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email / ID"
-            className="rounded-sm2 border border-line bg-surface text-ink placeholder:text-ink-muted px-4 py-3 text-[0.9rem] outline-none focus:border-accent" />
-          <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Password"
-            className="rounded-sm2 border border-line bg-surface text-ink placeholder:text-ink-muted px-4 py-3 text-[0.9rem] outline-none focus:border-accent" />
-          {error && <p className="text-[0.82rem] text-[#e5484d]">{error}</p>}
-          <button type="submit" disabled={busy}
-            className="mt-1 rounded-[30px] bg-ink px-6 py-3 text-[0.88rem] font-medium text-paper transition-transform hover:-translate-y-0.5 disabled:opacity-60">
+          <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email / ID" aria-label="Email / ID" autoComplete="username" className="h-12 px-4" />
+          <Input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Password" aria-label="Password" autoComplete="current-password" className="h-12 px-4" />
+          {error && <p className="text-[0.82rem] text-destructive">{error}</p>}
+          <Button type="submit" disabled={busy} className="mt-1">
             {busy ? 'Memproses…' : 'Masuk'}
-          </button>
+          </Button>
         </form>
-      </div>
+      </Card>
     </main>
   )
 }
@@ -123,56 +154,45 @@ function ArticleForm({ initial, onSave, onCancel }) {
     }
   }
 
-  const field = 'rounded-sm2 border border-line bg-surface text-ink placeholder:text-ink-muted px-3 py-2 text-[0.88rem] outline-none focus:border-accent'
-  const tabClass = (active) => `flex-1 rounded-full px-4 py-2 text-sm transition ${active ? 'bg-ink text-paper' : 'text-ink-secondary hover:bg-panel'}`
 
   return (
-    <div className="glass rounded-card p-6 shadow-card">
-      <h2 className="mb-4 font-serif text-[1.3rem] text-ink">{form.id ? 'Edit Artikel' : 'Artikel Baru'}</h2>
-      <div className="mb-5 flex gap-2 rounded-full border border-line p-1">
-        <button type="button" onClick={() => setLanguage('id')} className={tabClass(language === 'id')}>🇮🇩 Indonesia</button>
-        <button type="button" onClick={() => setLanguage('en')} className={tabClass(language === 'en')}>🇺🇸 English</button>
-      </div>
+    <Card className="p-6 shadow-card">
+      <h2 className="mb-4 text-[1.3rem] text-ink">{form.id ? 'Edit Artikel' : 'Artikel Baru'}</h2>
+      <Tabs value={language} onValueChange={setLanguage}>
+        <TabsList className="mb-5 w-full">
+          <TabsTrigger className="flex-1" value="id">🇮🇩 Indonesia</TabsTrigger>
+          <TabsTrigger className="flex-1" value="en">🇺🇸 English</TabsTrigger>
+        </TabsList>
+      </Tabs>
       {language === 'en' && (
         <div className="mb-4 rounded-sm2 border border-line bg-panel p-3 text-sm text-ink-secondary">
           Isi terjemahan Inggris di tab ini. Data Indonesia dan metadata bersama tidak berubah saat berpindah tab.
-          {blocks.length === 0 && <div className="mt-2 flex flex-wrap items-center gap-2"><span>Konten Inggris masih kosong.</span><button type="button" onClick={copyIndonesianStructure} className="rounded-full border border-line px-3 py-1 text-xs text-ink hover:border-accent">Salin struktur blok Indonesia</button></div>}
+          {blocks.length === 0 && <div className="mt-2 flex flex-wrap items-center gap-2"><span>Konten Inggris masih kosong.</span><Button type="button" variant="outline" size="xs" onClick={copyIndonesianStructure}>Salin struktur blok Indonesia</Button></div>}
         </div>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <input className={field} placeholder={language === 'id' ? 'Judul' : 'English title'} value={form[titleKey] || ''} onChange={(e) => set(titleKey, e.target.value)} />
-        {language === 'id' && <input className={field} placeholder="Slug (mis. siapakah-saya)" value={form.slug || ''} onChange={(e) => set('slug', e.target.value)} />}
-        {language === 'id' && <input className={field} placeholder="Tanggal (18 April 2026)" value={form.date || ''} onChange={(e) => set('date', e.target.value)} />}
-        <input className={field} placeholder="Waktu upload (mis. 19:00 WIB)" value={form.time || ''} onChange={(e) => set('time', e.target.value)} />
-        <input className={field} type="number" min="1" placeholder="Lama baca (menit)" value={parseReadMinutes(form.readTime)} onChange={(e) => set('readTime', formatReadTime(e.target.value))} />
+        <Input placeholder={language === 'id' ? 'Judul' : 'English title'} value={form[titleKey] || ''} onChange={(e) => set(titleKey, e.target.value)} />
+        {language === 'id' && <Input placeholder="Slug (mis. siapakah-saya)" value={form.slug || ''} onChange={(e) => set('slug', e.target.value)} />}
+        {language === 'id' && <Input placeholder="Tanggal (18 April 2026)" value={form.date || ''} onChange={(e) => set('date', e.target.value)} />}
+        <Input placeholder="Waktu upload (mis. 19:00 WIB)" value={form.time || ''} onChange={(e) => set('time', e.target.value)} />
+        <Input type="number" min="1" placeholder="Lama baca (menit)" value={parseReadMinutes(form.readTime)} onChange={(e) => set('readTime', formatReadTime(e.target.value))} />
         
-        <select
-          className={field}
+        <OptionSelect
+          label="Kategori"
           value={form.tag || 'Career'}
-          onChange={(e) =>
-            setForm((current) => ({
-              ...current,
-              tag: e.target.value,
-              tagColor: colorForTag(e.target.value),
-            }))
-          }
-        >
-          {TAGS.map((tag) => (
-            <option key={tag} value={tag}>
-              {tag}
-            </option>
-          ))}
-        </select>
+          onChange={(tag) => setForm((current) => ({ ...current, tag, tagColor: colorForTag(tag) }))}
+          options={TAGS.includes(form.tag) ? TAGS : [form.tag, ...TAGS].filter(Boolean)}
+        />
 
-        <label className="flex items-center gap-2 text-[0.85rem] text-ink"><input type="checkbox" checked={!!form.isPinned} onChange={(e) => set('isPinned', e.target.checked)} /> Pinned</label>
+        <label className="flex items-center gap-2 text-[0.85rem] text-ink"><Checkbox checked={!!form.isPinned} onCheckedChange={(checked) => set('isPinned', checked === true)} /> Pinned</label>
       </div>
-      <textarea className={field + ' mt-3 w-full'} rows={2} placeholder={language === 'id' ? 'Subtitle' : 'English subtitle'} value={form[subtitleKey] || ''} onChange={(e) => set(subtitleKey, e.target.value)} />
+      <Textarea className="mt-3" rows={2} placeholder={language === 'id' ? 'Subtitle' : 'English subtitle'} value={form[subtitleKey] || ''} onChange={(e) => set(subtitleKey, e.target.value)} />
       <div className="mt-3">
         <ImageInput label="Gambar hero (berlaku untuk kedua bahasa)" value={form.urlPicture || ''} onChange={(value) => setForm((current) => ({ ...current, urlPicture: value, picture: !!value }))} />
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <div className="text-[0.72rem] font-medium uppercase tracking-wider text-ink-muted">{language === 'id' ? 'Isi Artikel (blok)' : 'Article Content (blocks)'}</div>
-        {language === 'en' && blocks.length > 0 && <button type="button" onClick={copyIndonesianStructure} className="text-xs text-accent hover:underline">Salin ulang struktur blok Indonesia</button>}
+        {language === 'en' && blocks.length > 0 && <Button type="button" variant="link" size="xs" onClick={copyIndonesianStructure}>Salin ulang struktur blok Indonesia</Button>}
       </div>
       <div className="mt-2 flex flex-col gap-3">
         {blocks.length === 0 ? (
@@ -180,28 +200,26 @@ function ArticleForm({ initial, onSave, onCancel }) {
         ) : blocks.map((block, index) => (
           <div key={`${bodyKey}-${index}`} className="rounded-sm2 border border-line bg-panel p-3">
             <div className="mb-2 flex items-center gap-2">
-              <select className={field} value={block.type || 'paragraph'} onChange={(e) => setBlock(index, { type: e.target.value })}>
-                <option value="paragraph">paragraph</option><option value="heading">heading</option><option value="blockquote">blockquote</option><option value="pullquote">pullquote</option><option value="image">image</option>
-              </select>
-              <button type="button" onClick={() => removeBlock(index)} className="ml-auto text-[0.8rem] text-[#e5484d]">Hapus blok</button>
+              <OptionSelect label="Jenis blok" className="w-40" value={block.type || 'paragraph'} onChange={(type) => setBlock(index, { type })} options={BLOCK_TYPES} />
+              <Button type="button" variant="destructive" size="xs" className="ml-auto" onClick={() => removeBlock(index)}>Hapus blok</Button>
             </div>
             {block.type === 'image' ? (
               <div className="grid gap-2">
                 <ImageInput label="Gambar blok" value={block.url || ''} onChange={(url) => setBlock(index, { url })} />
-                <input className={field} placeholder={language === 'id' ? 'Caption' : 'English caption'} value={block.caption || ''} onChange={(e) => setBlock(index, { caption: e.target.value })} />
+                <Input placeholder={language === 'id' ? 'Caption' : 'English caption'} value={block.caption || ''} onChange={(e) => setBlock(index, { caption: e.target.value })} />
               </div>
             ) : (
-              <textarea className={field + ' w-full'} rows={3} placeholder={language === 'id' ? 'Teks…' : 'English text…'} value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />
+              <Textarea rows={3} placeholder={language === 'id' ? 'Teks…' : 'English text…'} value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />
             )}
           </div>
         ))}
-        <button type="button" onClick={addBlock} className="self-start rounded-[30px] border border-line px-4 py-2 text-[0.82rem]">+ Tambah blok</button>
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={addBlock}>+ Tambah blok</Button>
       </div>
       <div className="mt-5 flex gap-3">
-        <button type="button" onClick={save} disabled={busy} className="rounded-[30px] bg-ink px-6 py-2.5 text-[0.85rem] font-medium text-paper disabled:opacity-60">{busy ? 'Menyimpan…' : 'Simpan'}</button>
-        <button type="button" onClick={onCancel} className="rounded-[30px] border border-line px-6 py-2.5 text-[0.85rem]">Batal</button>
+        <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</Button>
+        <Button type="button" variant="outline" size="sm" onClick={onCancel}>Batal</Button>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -309,7 +327,7 @@ function Dashboard() {
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-[1.7rem] text-ink sm:text-[2rem]">
+          <h1 className="text-[1.7rem] text-ink sm:text-[2rem]">
             Dashboard
           </h1>
 
@@ -320,78 +338,59 @@ function Dashboard() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button
+          <Button variant="outline" size="sm"
             onClick={() => setShowHomeManager(true)}
-            className="rounded-[30px] border border-line bg-surface px-3.5 py-2 text-[0.8rem] font-medium text-ink sm:px-5 sm:py-2.5 sm:text-[0.85rem]"
-          >
+>
             Kelola Home
-          </button>
-          <button
+          </Button>
+          <Button size="sm"
             onClick={() => setEditing({ ...EMPTY })}
-            className="rounded-[30px] bg-ink px-3.5 py-2 text-[0.8rem] font-medium text-paper sm:px-5 sm:py-2.5 sm:text-[0.85rem]"
-          >
+>
             + Artikel Baru
-          </button>
+          </Button>
 
-          <button
+          <Button variant="outline" size="sm"
             onClick={logout}
-            className="rounded-[30px] border border-line bg-surface px-3.5 py-2 text-[0.8rem] font-medium text-ink sm:px-5 sm:py-2.5 sm:text-[0.85rem]"
-          >
+>
             Keluar
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Theme Filters */}
       <div className="mb-5 flex flex-wrap gap-2">
         {['all', ...TAGS].map((tag) => (
-          <button
-            key={tag}
-            type="button"
+          <Button key={tag} size="sm" variant={filter === tag ? "default" : "outline"} aria-pressed={filter === tag}
             onClick={() => handleFilterChange(tag)}
-            className={`rounded-full border px-4 py-1.5 text-[0.8rem] transition-all ${
-              filter === tag
-                ? 'border-transparent bg-ink text-paper'
-                : 'border-line bg-surface text-ink-secondary hover:border-line2 hover:text-ink'
-            }`}
-          >
+>
             {tag === 'all' ? 'Semua' : tag}
-          </button>
+          </Button>
         ))}
       </div>
 
       {loading ? (
-        <p className="text-ink-muted">
-          Memuat…
-        </p>
+        <Loading label="Memuat artikel…" className="flex flex-col gap-2.5"><AdminListSkeleton /></Loading>
       ) : filteredList.length === 0 ? (
-        <div className="rounded-card border border-line py-16 text-center text-ink-muted">
+        <Card className="py-16 text-center text-ink-muted">
           Belum ada artikel di kategori ini.
-        </div>
+        </Card>
       ) : (
         <>
           {/* Article list */}
           <div className="flex flex-col gap-2.5">
             {paginatedList.map((a) => (
-              <div
-                key={a.id}
-                className="glass flex flex-col gap-3 rounded-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5"
-              >
+              <Card key={a.id} className="flex flex-col gap-3 p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
                 <div className="min-w-0">
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
                     {a.isPinned && (
-                      <span className="text-[0.72rem] text-accent-amber">
+                      <span className="text-[0.72rem] text-brand">
                         📌 Pinned
                       </span>
                     )}
 
-                    <span
-                      className={`rounded-[20px] px-2.5 py-1 text-[0.65rem] font-medium uppercase ${tagColorClass(
-                        colorForTag(a.tag),
-                      )}`}
-                    >
+                    <Badge variant="tag" className={tagColorClass(colorForTag(a.tag))}>
                       {a.tag}
-                    </span>
+                    </Badge>
 
                     <span className="text-[0.75rem] text-ink-muted">
                       {dateTimeLabel(a)}
@@ -404,21 +403,19 @@ function Dashboard() {
                 </div>
 
                 <div className="flex flex-shrink-0 gap-2">
-                  <button
+                  <Button variant="outline" size="xs"
                     onClick={() => setEditing(a)}
-                    className="rounded-[20px] border border-accent/30 px-4 py-1.5 text-[0.8rem] font-medium text-accent"
-                  >
+>
                     Edit
-                  </button>
+                  </Button>
 
-                  <button
+                  <Button variant="destructive" size="xs"
                     onClick={() => handleDelete(a)}
-                    className="rounded-[20px] border border-[#e5484d]/30 px-4 py-1.5 text-[0.8rem] font-medium text-[#e5484d]"
-                  >
+>
                     Hapus
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
 
@@ -438,6 +435,6 @@ function Dashboard() {
 
 export default function Admin() {
   const { isAuthed, loading } = useAuth()
-  if (loading) return <main className="relative z-[1] flex min-h-[60vh] items-center justify-center text-ink-muted">Memuat…</main>
+  if (loading) return <AdminFallback />
   return isAuthed ? <Dashboard /> : <LoginForm />
 }

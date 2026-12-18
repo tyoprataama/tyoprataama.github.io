@@ -1,15 +1,15 @@
-
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Loading } from './Skeletons.jsx'
 
 function googleDrivePreview(url) {
   if (!/drive\.google\.com|docs\.google\.com/i.test(url || '')) {
     return null
   }
 
-  const fileMatch =
-    url.match(/\/file\/d\/([^/]+)/) ||
-    url.match(/[?&]id=([^&]+)/)
+  const fileMatch = url.match(/\/file\/d\/([^/]+)/) || url.match(/[?&]id=([^&]+)/)
 
   if (fileMatch) {
     return `https://drive.google.com/file/d/${fileMatch[1]}/preview`
@@ -23,9 +23,7 @@ function googleDriveDownload(url) {
     return url
   }
 
-  const fileMatch =
-    url.match(/\/file\/d\/([^/]+)/) ||
-    url.match(/[?&]id=([^&]+)/)
+  const fileMatch = url.match(/\/file\/d\/([^/]+)/) || url.match(/[?&]id=([^&]+)/)
 
   if (fileMatch) {
     return `https://drive.google.com/uc?export=download&id=${fileMatch[1]}`
@@ -37,31 +35,7 @@ function googleDriveDownload(url) {
 function isImage(url, title = '') {
   const imageExtension = /\.(png|jpe?g|webp|gif)(?:[?#].*)?$/i
 
-  return (
-    imageExtension.test(url || '') ||
-    imageExtension.test(title || '')
-  )
-}
-
-function DocumentLoader({ language }) {
-  return (
-    <div
-      className="document-preview-loading"
-      role="status"
-      aria-live="polite"
-    >
-      <span
-        className="document-loading-spinner"
-        aria-hidden="true"
-      />
-
-      <p>
-        {language === 'en'
-          ? 'Loading document...'
-          : 'Memuat dokumen...'}
-      </p>
-    </div>
-  )
+  return imageExtension.test(url || '') || imageExtension.test(title || '')
 }
 
 function DocumentPreview({ doc, heading, language }) {
@@ -70,9 +44,7 @@ function DocumentPreview({ doc, heading, language }) {
 
   const previewUrl = googleDrivePreview(doc.url)
   const image = isImage(doc.url, doc.fileName || doc.title)
-  const isPdf =
-    /\.pdf(?:[?#].*)?$/i.test(doc.url) ||
-    doc.source === 'upload'
+  const isPdf = /\.pdf(?:[?#].*)?$/i.test(doc.url) || doc.source === 'upload'
 
   const handleLoad = () => {
     setLoading(false)
@@ -93,20 +65,17 @@ function DocumentPreview({ doc, heading, language }) {
               : 'Pratinjau dokumen gagal dimuat.'}
           </p>
 
-          <a
-            href={doc.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {language === 'en'
-              ? 'Open document in a new tab'
-              : 'Buka dokumen di tab baru'}{' '}
-            ↗
+          <a href={doc.url} target="_blank" rel="noreferrer">
+            {language === 'en' ? 'Open document in a new tab' : 'Buka dokumen di tab baru'} ↗
           </a>
         </div>
       ) : (
         <>
-          {loading && <DocumentLoader language={language} />}
+          {loading && (
+            <Loading label={language === 'en' ? 'Loading document...' : 'Memuat dokumen...'}>
+              <Skeleton className="h-[66vh] max-h-[740px] min-h-[340px] w-full rounded-[14px]" />
+            </Loading>
+          )}
 
           {image ? (
             <img
@@ -137,15 +106,8 @@ function DocumentPreview({ doc, heading, language }) {
                   : 'Pratinjau inline tidak tersedia untuk tautan ini.'}
               </p>
 
-              <a
-                href={doc.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {language === 'en'
-                  ? 'Open document in a new tab'
-                  : 'Buka dokumen di tab baru'}{' '}
-                ↗
+              <a href={doc.url} target="_blank" rel="noreferrer">
+                {language === 'en' ? 'Open document in a new tab' : 'Buka dokumen di tab baru'} ↗
               </a>
             </div>
           )}
@@ -156,44 +118,13 @@ function DocumentPreview({ doc, heading, language }) {
 }
 
 export default function DocumentModal({ item, kind = 'document', onClose, language = 'id' }) {
-  const onCloseRef = useRef(onClose)
-  const dialogRef = useRef(null)
-  const pressedOnBackdrop = useRef(false)
-
-  useEffect(() => { onCloseRef.current = onClose }, [onClose])
-
-  const handleClose = useCallback((event) => {
-    event?.preventDefault?.()
-    event?.stopPropagation?.()
-    onCloseRef.current?.()
-  }, [])
-
-  const isOpen = Boolean(item)
-
-  useEffect(() => {
-    if (!isOpen) return undefined
-    const previousOverflow = document.body.style.overflow
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); handleClose() }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    document.body.style.overflow = 'hidden'
-    dialogRef.current?.focus({ preventScroll: true })
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = previousOverflow
-    }
-  }, [isOpen, handleClose])
-
+  // Opened without a DialogTrigger, so Radix does not know where to return the focus.
+  const [opener] = useState(() => document.activeElement)
   if (!item) return null
 
-  const docs = Array.isArray(item.documents)
-    ? item.documents.filter((doc) => doc?.url)
-    : []
+  const docs = Array.isArray(item.documents) ? item.documents.filter((doc) => doc?.url) : []
 
   if (!docs.length) return null
-
-  const originalDocumentUrl = docs[0].url
 
   const heading =
     kind === 'certificate'
@@ -211,65 +142,33 @@ export default function DocumentModal({ item, kind = 'document', onClose, langua
   const title =
     kind === 'resume'
       ? 'Tyo Pratama Priyanto Putra'
-      : (
-          language === 'en'
-            ? (
-                item.documentTitleEn ||
-                item.documentTitle ||
-                item.title ||
-                item.role ||
-                item.company
-              )
-            : (
-                item.documentTitleId ||
-                item.documentTitle ||
-                item.titleId ||
-                item.roleId ||
-                item.companyId ||
-                item.title ||
-                item.role ||
-                item.company
-              )
-        ) || heading
+      : (language === 'en'
+          ? item.documentTitleEn || item.documentTitle || item.title || item.role || item.company
+          : item.documentTitleId ||
+            item.documentTitle ||
+            item.titleId ||
+            item.roleId ||
+            item.companyId ||
+            item.title ||
+            item.role ||
+            item.company) || heading
 
-  return createPortal (
-    <div
-      className="document-modal-backdrop"
-      onMouseDown={(e) => { pressedOnBackdrop.current = e.target === e.currentTarget }}
-      onClick={(e) => {
-        if (pressedOnBackdrop.current && e.target === e.currentTarget) handleClose(e)
-        pressedOnBackdrop.current = false
-      }}
-    >
-      <section
-        ref={dialogRef}
-        tabIndex={-1}
-        style={{ outline: 'none' }}
-        className="document-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={heading}
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={() => opener?.focus({ preventScroll: true })}
+        closeLabel={language === 'en' ? 'Close' : 'Tutup'}
+        className="flex h-[92dvh] w-[calc(100%-20px)] max-w-[960px] flex-col gap-0 overflow-hidden p-0 sm:h-[min(90vh,1060px)]"
       >
-        <header className="document-modal-header">
-          <div>
-            <p className="document-modal-eyebrow">
-              {heading}
-            </p>
-
-            <h2>{title}</h2>
-          </div>
-
-          <button
-            type="button"
-            className="document-modal-close"
-            onClick={handleClose}
-            aria-label={language === 'en' ? 'Close' : 'Tutup'}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
+        <header className="border-b bg-muted/45 py-5 pl-4 pr-16 sm:pl-6">
+          <p className="mb-1 text-[0.68rem] uppercase tracking-[0.16em] text-brand">{heading}</p>
+          <DialogTitle className="text-[clamp(1.2rem,2.4vw,1.55rem)] leading-tight">
+            {title}
+          </DialogTitle>
         </header>
 
-        <div className="document-modal-body">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background px-4 py-5 sm:px-6">
           {docs.map((doc, index) => (
             <DocumentPreview
               key={`${doc.url}-${index}`}
@@ -280,31 +179,21 @@ export default function DocumentModal({ item, kind = 'document', onClose, langua
           ))}
         </div>
 
-        <footer className="document-modal-footer">
+        <footer className="flex items-center gap-3 border-t px-4 py-3.5 sm:px-6">
           {kind === 'resume' && (
-            <a
-              className="document-open-link"
-              href={googleDriveDownload(originalDocumentUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span className="btn btn-line">
+            <Button variant="outline" size="sm" asChild>
+              <a href={googleDriveDownload(docs[0].url)} target="_blank" rel="noopener noreferrer">
                 {language === 'en' ? 'Download' : 'Unduh'}
-              </span>
-            </a>
+              </a>
+            </Button>
           )}
-
-          <div className="document-modal-footer-close">
-            <button
-              type="button"
-              className="btn btn-line"
-              onClick={handleClose}
-            >
+          <DialogClose asChild>
+            <Button variant="outline" size="sm" className="ml-auto">
               {language === 'en' ? 'Close' : 'Tutup'}
-            </button>
-          </div>
+            </Button>
+          </DialogClose>
         </footer>
-      </section>
-    </div>, document.body
+      </DialogContent>
+    </Dialog>
   )
 }

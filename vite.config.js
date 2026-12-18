@@ -1,3 +1,4 @@
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -11,12 +12,14 @@ import react from '@vitejs/plugin-react'
 //   or use a custom domain            -> https://example.com/
 //   set BASE = '/'
 //
-// This single value is reused by the router (basename) and the 404 redirect,
-// so you only change it here.
+// This single value is reused by the router (basename), so you only change it here.
 // ────────────────────────────────────────────────────────────────
 const BASE = '/'
 
 export default defineConfig({
   base: BASE,
   plugins: [react()],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
 })

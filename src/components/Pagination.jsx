@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useLanguage } from '../context/LanguageContext.jsx'
 
 export default function Pagination({
@@ -55,47 +58,42 @@ export default function Pagination({
     }
   }
 
-  const btnClass =
-    'flex h-9 w-9 items-center justify-center rounded-full text-[0.95rem] text-ink-secondary transition-all duration-200 hover:bg-panel hover:text-ink active:scale-95 disabled:pointer-events-none disabled:opacity-30'
-
   return (
     <div className="mt-10 flex flex-col items-center gap-3">
       {totalPages > 1 && (
-        <div className="inline-flex items-center gap-1 rounded-full border border-line bg-surface/90 p-1.5 shadow-soft backdrop-blur-xl">
-          <button
-            type="button"
+        <div className="inline-flex items-center gap-1 rounded-full border bg-card/90 p-1.5 shadow-soft backdrop-blur-xl">
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => goToPage(1)}
             disabled={currentPage === 1}
             aria-label="First page"
-            className={btnClass}
           >
-            «
-          </button>
+            <ChevronsLeft />
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => goToPage(currentPage - 1)}
             disabled={currentPage === 1}
             aria-label="Previous page"
-            className={btnClass}
           >
-            ‹
-          </button>
+            <ChevronLeft />
+          </Button>
 
           <div className="flex h-9 items-center gap-1.5 rounded-full px-1.5">
-            <div className="relative flex h-7 min-w-[40px] items-center justify-center rounded-full border border-line bg-paper px-1.5 transition-colors focus-within:border-accent">
-              <input
-                type="text"
-                inputMode="numeric"
-                value={pageInput}
-                onChange={handleInputChange}
-                onKeyDown={handleInputKeyDown}
-                onBlur={handleInputSubmit}
-                aria-label="Page number"
-                title="Go to page"
-                className="h-full w-full min-w-0 cursor-text bg-transparent text-center text-[0.78rem] tabular-nums text-ink outline-none placeholder:text-ink-muted"
-              />
-            </div>
+            <Input
+              type="text"
+              inputMode="numeric"
+              value={pageInput}
+              onChange={handleInputChange}
+              onKeyDown={handleInputKeyDown}
+              onBlur={handleInputSubmit}
+              aria-label="Page number"
+              title="Go to page"
+              className="h-7 w-11 rounded-full bg-background px-1.5 text-center tabular-nums md:text-[0.78rem]"
+            />
 
             <span className="select-none text-[0.72rem] text-ink-muted">
               {language === 'en' ? 'of' : '/'}
@@ -106,25 +104,25 @@ export default function Pagination({
             </span>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => goToPage(currentPage + 1)}
             disabled={currentPage === totalPages}
             aria-label="Next page"
-            className={btnClass}
           >
-            ›
-          </button>
+            <ChevronRight />
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => goToPage(totalPages)}
             disabled={currentPage === totalPages}
             aria-label="Last page"
-            className={btnClass}
           >
-            »
-          </button>
+            <ChevronsRight />
+          </Button>
         </div>
       )}
 

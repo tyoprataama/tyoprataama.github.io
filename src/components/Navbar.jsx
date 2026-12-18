@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import ThemeToggle from './ThemeToggle.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import usaFlag from '/assets/usa.png'
@@ -86,7 +88,6 @@ export default function Navbar() {
             if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         >
-          {/* <span className="brand-mark" aria-hidden="true" /> */}
           <span>
             ty<em>0oo</em>
           </span>
@@ -109,9 +110,9 @@ export default function Navbar() {
         </nav>
 
         <div className="nav-controls">
-          <button
-            type="button"
-            className={`language-toggle ${language === 'en' ? 'is-english' : 'is-indonesian'}`}
+          <Button
+            variant="secondary"
+            className="h-9 gap-1.5 pl-1.5 pr-2.5"
             aria-label={isId ? 'Switch language to English' : 'Ganti bahasa ke Indonesia'}
             title={isId ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
             onClick={() => setLanguage(isId ? 'en' : 'id')}
@@ -126,32 +127,27 @@ export default function Navbar() {
               </span>
             </span>
             <span className="language-code">{isId ? 'ID' : 'EN'}</span>
-          </button>
+          </Button>
 
-          <ThemeToggle />
+          <ThemeToggle label={isId ? 'Ganti tema terang/gelap' : 'Toggle light/dark theme'} />
 
-          <a href="/#contact" onClick={goToSection('contact')} className="nav-cta-pill">
-            <span>{isId ? 'Kontak' : 'Contact'}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
+          <Button asChild className="h-9 px-[15px] text-[0.78rem] max-[860px]:hidden">
+            <a href="/#contact" onClick={goToSection('contact')}>
+              <span>{isId ? 'Kontak' : 'Contact'}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </Button>
 
-          <button
-            type="button"
-            className="menu-btn"
+          <Button
+            variant="secondary"
+            size="icon"
+            className="min-[861px]:hidden"
             aria-label={mobileOpen ? (isId ? 'Tutup menu' : 'Close menu') : (isId ? 'Buka menu' : 'Open menu')}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
           >
-            {mobileOpen ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M4 8h16M4 16h16" />
-              </svg>
-            )}
-          </button>
+            {mobileOpen ? <X /> : <Menu />}
+          </Button>
         </div>
       </div>
 
@@ -176,9 +172,9 @@ export default function Navbar() {
             <span>{isId ? 'Tulisan' : 'Writing'}</span>
             <span aria-hidden="true">→</span>
           </Link>
-          <a href="/#contact" onClick={goToSection('contact')} className="mobile-cta">
-            <span>{isId ? 'Hubungi Saya ↗' : 'Get in Touch ↗'}</span>
-          </a>
+          <Button className="mt-1.5" onClick={goToSection('contact')}>
+            {isId ? 'Hubungi Saya ↗' : 'Get in Touch ↗'}
+          </Button>
         </nav>
       )}
     </header>

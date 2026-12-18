@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { resolveImageSrc } from '../lib/helpers.js'
 import { uploadImage } from '../lib/storage.js'
 
@@ -52,9 +54,6 @@ export default function ImageInput({ value, onChange, onUploaded, onRemove, labe
     ? `${import.meta.env.BASE_URL}${value}`
     : resolveImageSrc(value)
 
-  const field =
-    'rounded-sm2 border border-line bg-surface text-ink placeholder:text-ink-muted px-3 py-2 text-[0.88rem] outline-none focus:border-accent'
-
   return (
     <div className="rounded-sm2 border border-line bg-panel p-3">
       <div className="mb-2 text-[0.72rem] font-medium uppercase tracking-wider text-ink-muted">{label}</div>
@@ -62,32 +61,31 @@ export default function ImageInput({ value, onChange, onUploaded, onRemove, labe
       {value && (
         <div className="mb-2 flex items-center gap-3">
           <img src={previewSrc} alt="" className="h-16 w-16 rounded-md object-cover" />
-          <button type="button" disabled={busy} onClick={removeImage} className="text-[0.78rem] text-[#e5484d] disabled:opacity-50">
+          <Button type="button" variant="destructive" size="xs" disabled={busy} onClick={removeImage}>
             Hapus gambar
-          </button>
+          </Button>
         </div>
       )}
 
       <div className="grid gap-2">
-        <input
-          className={field}
+        <Input
+          aria-label={label}
           placeholder="Tempel link gambar (mis. Google Drive)"
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
         />
         <div className="flex items-center gap-2">
-          <button
+          <Button variant="outline" size="xs"
             type="button"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
-            className="rounded-[20px] border border-line px-4 py-1.5 text-[0.8rem] disabled:opacity-60"
           >
             {busy ? 'Mengupload…' : '⬆ Upload ke Storage'}
-          </button>
+          </Button>
           <span className="text-[0.72rem] text-ink-muted">maks 5 MB</span>
           <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" />
         </div>
-        {err && <p className="text-[0.78rem] text-[#e5484d]">{err}</p>}
+        {err && <p className="text-[0.78rem] text-destructive">{err}</p>}
       </div>
     </div>
   )

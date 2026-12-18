@@ -2,14 +2,16 @@ import { createContext, useContext, useState } from 'react'
 
 const LanguageContext = createContext(null)
 
+export function getStoredLanguage() {
+  try {
+    return localStorage.getItem('site-language') === 'id' ? 'id' : 'en'
+  } catch {
+    return 'en'
+  }
+}
+
 export function LanguageProvider({ children }) {
-  const [language, setLanguageState] = useState(() => {
-    try {
-      return localStorage.getItem('site-language') === 'id' ? 'id' : 'en'
-    } catch {
-      return 'en'
-    }
-  })
+  const [language, setLanguageState] = useState(getStoredLanguage)
 
   const setLanguage = (nextLanguage) => {
     const next = nextLanguage === 'en' ? 'en' : 'id'

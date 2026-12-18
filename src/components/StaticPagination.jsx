@@ -1,63 +1,40 @@
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+
 export default function StaticPagination({ currentPage, totalPages, onPageChange }) {
   if (totalPages <= 1) return null
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1)
-  const buttonBase =
-    'flex h-9 min-w-9 items-center justify-center rounded-full px-3 text-[0.8rem] tabular-nums transition-all duration-200 disabled:pointer-events-none disabled:opacity-30'
+  const step = (page, label, Icon, disabled) => (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => onPageChange(page)}
+      disabled={disabled}
+      aria-label={label}
+    >
+      <Icon />
+    </Button>
+  )
 
   return (
     <nav aria-label="Pagination" className="mt-10 flex justify-center">
-      <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border border-line bg-surface/90 p-1.5 shadow-soft backdrop-blur-xl">
-        <button
-          type="button"
-          className={`${buttonBase} text-ink-secondary hover:bg-panel hover:text-ink`}
-          onClick={() => onPageChange(1)}
-          disabled={currentPage === 1}
-          aria-label="First page"
-        >
-          «
-        </button>
-        <button
-          type="button"
-          className={`${buttonBase} text-ink-secondary hover:bg-panel hover:text-ink`}
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          aria-label="Previous page"
-        >
-          ‹
-        </button>
+      <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border bg-card/90 p-1.5 shadow-soft backdrop-blur-xl">
+        {step(1, 'First page', ChevronsLeft, currentPage === 1)}
+        {step(currentPage - 1, 'Previous page', ChevronLeft, currentPage === 1)}
         {pages.map((page) => (
-          <button
+          <Button
             key={page}
-            type="button"
+            variant={page === currentPage ? 'default' : 'ghost'}
+            size="icon"
+            className="text-[0.8rem] tabular-nums"
             aria-current={page === currentPage ? 'page' : undefined}
             onClick={() => onPageChange(page)}
-            className={`${buttonBase} ${
-              page === currentPage
-                ? 'bg-ink text-paper shadow-sm'
-                : 'text-ink-secondary hover:bg-panel hover:text-ink'
-            }`}
           >
             {page}
-          </button>
+          </Button>
         ))}
-        <button
-          type="button"
-          className={`${buttonBase} text-ink-secondary hover:bg-panel hover:text-ink`}
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          aria-label="Next page"
-        >
-          ›
-        </button>
-        <button
-          type="button"
-          className={`${buttonBase} text-ink-secondary hover:bg-panel hover:text-ink`}
-          onClick={() => onPageChange(totalPages)}
-          disabled={currentPage === totalPages}
-          aria-label="Last page"
-        >
-          »
-        </button>
+        {step(currentPage + 1, 'Next page', ChevronRight, currentPage === totalPages)}
+        {step(totalPages, 'Last page', ChevronsRight, currentPage === totalPages)}
       </div>
     </nav>
   )

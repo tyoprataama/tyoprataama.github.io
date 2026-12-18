@@ -1,3 +1,6 @@
+// Wraps a CSS variable so Tailwind opacity modifiers (bg-card/80) work with it.
+const token = (name) => `color-mix(in srgb, var(${name}) calc(<alpha-value> * 100%), transparent)`
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
@@ -5,32 +8,45 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plumb Medium"', 'system-ui', '-apple-system', 'sans-serif'],
-        serif: ['"Plumb Medium"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Plumb Medium"', 'system-ui', '-apple-system', 'sans-serif'],
-        lora: ['"Plumb Medium"', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['"Plumb Medium"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       colors: {
-        paper: 'var(--bg)',
-        panel: 'var(--bg-2)',
-        surface: 'var(--surface)',
-        line: 'var(--line)',
-        line2: 'var(--line-2)',
+        // Site palette
+        paper: token('--bg'),
+        panel: token('--bg-2'),
+        surface: token('--surface'),
+        line: token('--line'),
+        line2: token('--line-2'),
         ink: {
-          DEFAULT: 'var(--ink)',
-          secondary: 'var(--ink-2)',
-          muted: 'var(--ink-3)',
+          DEFAULT: token('--ink'),
+          secondary: token('--ink-2'),
+          muted: token('--ink-3'),
         },
-        accent: {
-          DEFAULT: 'var(--accent)',
-          hover: 'var(--accent-2)',
-          soft: 'var(--accent-soft)',
+        brand: {
+          DEFAULT: token('--accent'),
+          foreground: token('--accent-ink'),
+          soft: token('--accent-soft'),
         },
+        // shadcn/ui tokens, mapped onto the site palette
+        background: token('--bg'),
+        foreground: token('--ink'),
+        card: { DEFAULT: token('--surface'), foreground: token('--ink') },
+        popover: { DEFAULT: token('--surface'), foreground: token('--ink') },
+        primary: { DEFAULT: token('--ink'), foreground: token('--bg') },
+        secondary: { DEFAULT: token('--bg-2'), foreground: token('--ink-2') },
+        muted: { DEFAULT: token('--bg-2'), foreground: token('--ink-2') },
+        accent: { DEFAULT: token('--accent-soft'), foreground: token('--accent') },
+        destructive: { DEFAULT: token('--destructive'), foreground: '#ffffff' },
+        border: token('--line'),
+        input: token('--line-2'),
+        ring: token('--accent'),
       },
       borderRadius: {
         card: '20px',
         sm2: '12px',
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 4px)',
+        sm: 'calc(var(--radius) - 8px)',
       },
       boxShadow: {
         card: '0 20px 50px -12px rgba(27, 26, 23, 0.08)',
@@ -72,5 +88,5 @@ export default {
       },
     },
   },
-  plugins: [require('@tailwindcss/typography')],
+  plugins: [require('@tailwindcss/typography'), require('tailwindcss-animate')],
 }
