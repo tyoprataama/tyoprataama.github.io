@@ -244,7 +244,7 @@ export default function Home() {
           <div className="hero-main">
             {content ? (
               <>
-                <h1 className="fade fade-d1 hero-title">
+                <h2 className="fade fade-d1 hero-title">
                   {renderHeroTitle(
                     localized(hero, 'titleText') ||
                       [
@@ -257,7 +257,7 @@ export default function Home() {
                         .filter(Boolean)
                         .join(' '),
                   )}
-                </h1>
+                </h2>
 
                 <p className="sub fade fade-d2">{localized(hero, 'subtitle')}</p>
               </>
@@ -306,7 +306,8 @@ export default function Home() {
                     )}
                   </Avatar>
                   <div>
-                    <h2 className="dossier-name">Tyo Pratama Priyanto Putra</h2>
+                    {/* The name is the h1 because Google can use it as the result title. */}
+                    <h1 className="dossier-name">Tyo Pratama Priyanto Putra</h1>
                     <div className="dossier-role">
                       {isEn ? 'K3 Safety · Data · Operations' : 'Ahli K3 Umum · Data · Operasional'}
                     </div>

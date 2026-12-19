@@ -408,7 +408,6 @@ body::before {
   padding: 16px 0;
 }
 
-.hero h1,
 .hero-title {
   font-family: var(--font-sans);
   font-size: clamp(2.55rem, 5.6vw, 4.85rem);
@@ -417,19 +416,19 @@ body::before {
   color: var(--ink);
 }
 
-.hero h1 em {
+.hero-title em {
   font-style: normal;
   color: var(--ink-2);
 }
 
-.hero h1 .u {
+.hero-title .u {
   font-style: normal;
   color: var(--accent);
   position: relative;
   display: inline-block;
 }
 
-.hero h1 .u::after {
+.hero-title .u::after {
   content: "";
   position: absolute;
   left: 0;
