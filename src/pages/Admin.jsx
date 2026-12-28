@@ -29,6 +29,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import ImageInput from '../components/ImageInput.jsx'
+import CodeBlock, { CODE_LANGUAGES } from '../components/CodeBlock.jsx'
 import {
   fetchArticles,
   createArticle,
@@ -45,7 +46,7 @@ const EMPTY = {
   titleEn: '', slugEn: '', subtitleEn: '', tagEn: '', bodyEn: [],
 }
 
-const BLOCK_TYPES = ['paragraph', 'heading', 'blockquote', 'pullquote', 'image']
+const BLOCK_TYPES = ['paragraph', 'heading', 'blockquote', 'pullquote', 'image', 'code', 'link']
 
 function OptionSelect({ value, onChange, options, label, className }) {
   return (
@@ -138,7 +139,11 @@ function ArticleForm({ initial, onSave, onCancel }) {
       bodyEn: (Array.isArray(current.body) ? current.body : []).map((block) =>
         block.type === 'image'
           ? { type: 'image', url: block.url || '', caption: '' }
-          : { type: block.type || 'paragraph', text: '' }
+          : block.type === 'link'
+            ? { type: 'link', url: block.url || '', text: '' }
+            : block.type === 'code'
+              ? { ...block } // code reads the same in both languages
+              : { type: block.type || 'paragraph', text: '' }
       ),
     }))
   }
@@ -207,6 +212,20 @@ function ArticleForm({ initial, onSave, onCancel }) {
               <div className="grid gap-2">
                 <ImageInput label="Gambar blok" value={block.url || ''} onChange={(url) => setBlock(index, { url })} />
                 <Input placeholder={language === 'id' ? 'Caption' : 'English caption'} value={block.caption || ''} onChange={(e) => setBlock(index, { caption: e.target.value })} />
+              </div>
+            ) : block.type === 'link' ? (
+              <div className="grid gap-2">
+                <Input type="url" placeholder="https://…" value={block.url || ''} onChange={(e) => setBlock(index, { url: e.target.value })} />
+                <Input placeholder={language === 'id' ? 'Teks link (kosongkan = tampilkan URL)' : 'English link text (empty = show URL)'} value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />
+              </div>
+            ) : block.type === 'code' ? (
+              <div className="grid gap-2">
+                <div className="flex gap-2">
+                  <OptionSelect label="Bahasa kode" className="w-40 shrink-0" value={CODE_LANGUAGES.includes(block.lang) ? block.lang : 'plaintext'} onChange={(lang) => setBlock(index, { lang })} options={CODE_LANGUAGES} />
+                  <Input placeholder="Label opsional (mis. App.jsx, terminal)" value={block.caption || ''} onChange={(e) => setBlock(index, { caption: e.target.value })} />
+                </div>
+                <Textarea rows={6} spellCheck={false} className="font-mono text-[0.82rem]" placeholder="Kode…" value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />
+                {block.text ? <CodeBlock className="my-0" code={block.text} lang={block.lang} label={block.caption} /> : null}
               </div>
             ) : (
               <Textarea rows={3} placeholder={language === 'id' ? 'Teks…' : 'English text…'} value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />

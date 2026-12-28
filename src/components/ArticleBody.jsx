@@ -1,4 +1,8 @@
+import CodeBlock from './CodeBlock.jsx'
 import { resolveImageSrc } from '../lib/helpers.js'
+
+// Links come from the admin editor; allow only web/mail links so a javascript: URL never renders.
+const safeHref = (url) => (/^(https?:|mailto:)/i.test(String(url || '').trim()) ? url.trim() : '')
 
 export default function ArticleBody({ blocks }) {
   const safeBlocks = Array.isArray(blocks) ? blocks : []
@@ -53,6 +57,26 @@ export default function ArticleBody({ blocks }) {
                 )}
               </figure>
             )
+          case 'code':
+            return <CodeBlock key={i} code={text} lang={block.lang} label={block.caption} />
+
+          case 'link': {
+            const href = safeHref(block.url)
+            if (!href) return null
+            return (
+              <p key={i}>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="break-words text-brand underline underline-offset-4 hover:decoration-2"
+                >
+                  {text || href}
+                </a>
+              </p>
+            )
+          }
+
           case 'paragraph':
           default:
             return <p key={i}>{text}</p>
