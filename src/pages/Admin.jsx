@@ -46,6 +46,7 @@ const EMPTY = {
   titleEn: '', slugEn: '', subtitleEn: '', tagEn: '', bodyEn: [],
 }
 
+const NEW_TAG = '+ Kategori baru'
 const BLOCK_TYPES = ['paragraph', 'heading', 'blockquote', 'pullquote', 'image', 'code', 'link']
 
 function OptionSelect({ value, onChange, options, label, className }) {
@@ -100,7 +101,7 @@ function LoginForm() {
 }
 
 // ── Editor form ─────────────────────────────────────────
-function ArticleForm({ initial, onSave, onCancel }) {
+function ArticleForm({ initial, onSave, onCancel, categories }) {
   const [form, setForm] = useState(() => ({
     ...EMPTY,
     ...initial,
@@ -110,6 +111,7 @@ function ArticleForm({ initial, onSave, onCancel }) {
     bodyEn: Array.isArray(initial?.bodyEn) ? initial.bodyEn : [],
   }))
   const [busy, setBusy] = useState(false)
+  const [newTag, setNewTag] = useState(false)
   const [language, setLanguage] = useState('id')
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }))
   const titleKey = language === 'id' ? 'title' : 'titleEn'
@@ -149,9 +151,11 @@ function ArticleForm({ initial, onSave, onCancel }) {
   }
 
   const save = async () => {
+    const tag = String(form.tag || '').trim()
+    if (!tag) return alert('Isi nama kategori dulu.')
     setBusy(true)
     try {
-      await onSave({ ...form, body: Array.isArray(form.body) ? form.body : [], bodyEn: Array.isArray(form.bodyEn) ? form.bodyEn : [] })
+      await onSave({ ...form, tag, body: Array.isArray(form.body) ? form.body : [], bodyEn: Array.isArray(form.bodyEn) ? form.bodyEn : [] })
     } catch (error) {
       alert('Gagal menyimpan: ' + (error?.message || error))
     } finally {
@@ -182,12 +186,21 @@ function ArticleForm({ initial, onSave, onCancel }) {
         <Input placeholder="Waktu upload (mis. 19:00 WIB)" value={form.time || ''} onChange={(e) => set('time', e.target.value)} />
         <Input type="number" min="1" placeholder="Lama baca (menit)" value={parseReadMinutes(form.readTime)} onChange={(e) => set('readTime', formatReadTime(e.target.value))} />
         
-        <OptionSelect
-          label="Kategori"
-          value={form.tag || 'Career'}
-          onChange={(tag) => setForm((current) => ({ ...current, tag, tagColor: colorForTag(tag) }))}
-          options={TAGS.includes(form.tag) ? TAGS : [form.tag, ...TAGS].filter(Boolean)}
-        />
+        {newTag ? (
+          <div className="flex gap-2">
+            <Input autoFocus aria-label="Nama kategori baru" placeholder="Nama kategori baru" value={form.tag || ''} onChange={(e) => setForm((current) => ({ ...current, tag: e.target.value, tagColor: colorForTag(e.target.value) }))} />
+            <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { setNewTag(false); setForm((current) => ({ ...current, tag: initial?.tag || 'Career', tagColor: colorForTag(initial?.tag || 'Career') })) }}>Batal</Button>
+          </div>
+        ) : (
+          <OptionSelect
+            label="Kategori"
+            value={form.tag || 'Career'}
+            onChange={(tag) => tag === NEW_TAG
+              ? (setNewTag(true), setForm((current) => ({ ...current, tag: '' })))
+              : setForm((current) => ({ ...current, tag, tagColor: colorForTag(tag) }))}
+            options={[...new Set([...categories, form.tag].filter(Boolean)), NEW_TAG]}
+          />
+        )}
 
         <label className="flex items-center gap-2 text-[0.85rem] text-ink"><Checkbox checked={!!form.isPinned} onCheckedChange={(checked) => set('isPinned', checked === true)} /> Pinned</label>
       </div>
@@ -286,6 +299,13 @@ function Dashboard() {
     load()
   }
 
+  // Kategori hanya yang masih dipakai artikel; kategori tanpa artikel otomatis hilang.
+  const usedTags = useMemo(() => [...new Set(list.map((a) => a.tag).filter(Boolean))], [list])
+
+  useEffect(() => {
+    if (filter !== 'all' && !usedTags.includes(filter)) setFilter('all')
+  }, [filter, usedTags])
+
   // Filter berdasarkan tema.
   const filteredList = useMemo(() => {
     const result =
@@ -336,6 +356,7 @@ function Dashboard() {
           initial={editing}
           onSave={handleSave}
           onCancel={() => setEditing(null)}
+          categories={[...new Set([...TAGS, ...usedTags])]}
         />
       </main>
     )
@@ -378,7 +399,7 @@ function Dashboard() {
 
       {/* Theme Filters */}
       <div className="mb-5 flex flex-wrap gap-2">
-        {['all', ...TAGS].map((tag) => (
+        {['all', ...usedTags].map((tag) => (
           <Button key={tag} size="sm" variant={filter === tag ? "default" : "outline"} aria-pressed={filter === tag}
             onClick={() => handleFilterChange(tag)}
 >
