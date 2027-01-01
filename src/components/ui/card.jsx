@@ -3,12 +3,13 @@ import { Slot } from "@radix-ui/react-slot"
 
 import { cn } from "@/lib/utils"
 
+// Default look = bordered .panel; passing a className picks another card style (.wcard, .fact, …).
 const Card = React.forwardRef(({ className, asChild = false, ...props }, ref) => {
   const Comp = asChild ? Slot : "div"
   return (
     <Comp
       ref={ref}
-      className={cn("rounded-3xl border bg-card text-card-foreground", className)}
+      className={cn(className || "panel")}
       {...props}
     />
   )

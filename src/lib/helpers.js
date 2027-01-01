@@ -1,13 +1,21 @@
-// ── Tampilan tag ────────────────────────────────────
-// Map sebuah key warna ke kelas Tailwind komponen.
+// ── Tampilan tag & badge ───────────────────────────
+// Kategori artikel: warna dari tag_color (lihat colorForTag) → kelas palet badge di index.css.
 export function tagColorClass(color) {
-  const map = {
-    blue: 'tag-blue',
-    coral: 'tag-coral',
-    mint: 'tag-mint',
-    amber: 'tag-amber',
-  }
-  return map[color] || 'tag-blue'
+  return { blue: 'c-blue', coral: 'c-coral', mint: 'c-mint', amber: 'c-amber' }[color] || 'c-blue'
+}
+
+const PALETTE = ['blue', 'pink', 'lime', 'violet', 'mint', 'amber', 'sky', 'coral']
+const ART_COLORS = ['#4763d6', '#c25b5b', '#8a55d0', '#3d8f4a', '#c97a12', '#1f8a99', '#d14d8a', '#5a5a64']
+const hashStr = (str) => [...String(str)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
+
+// Label lain (kategori/stack proyek): warna dari nama, jadi label sama selalu berwarna sama.
+export const badgeClass = (label) => 'c-' + PALETTE[hashStr(String(label).trim().toLowerCase()) % PALETTE.length]
+export const splitCats = (str) => String(str || '').split(/[,·]/).map((x) => x.trim()).filter(Boolean)
+
+// Gambar otomatis proyek tanpa image_url: warna, corak (p0–p2) dan bentuk (s0–s5) dari hash judul.
+export function projArt(title) {
+  const h = hashStr(title || '')
+  return { color: ART_COLORS[h % ART_COLORS.length], cls: `p${(h >>> 3) % 3} s${(h >>> 5) % 6}` }
 }
 
 // ── Excerpt ───────────────────────────────────────
@@ -178,3 +186,5 @@ export function sortExperiencesPinnedThenDate(list) {
       getExperiencePeriodDate(a.period || a.periodId)
   })
 }
+// Only web and mail links render; a javascript: or data: URL typed into the admin never reaches an href or iframe.
+export const safeHref = (url) => (/^(https?:|mailto:)/i.test(String(url || '').trim()) ? String(url).trim() : '')

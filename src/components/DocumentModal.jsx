@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import Icon from './Icon.jsx'
+import { safeHref } from '../lib/helpers.js'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Loading } from './Skeletons.jsx'
 
@@ -66,14 +69,14 @@ function DocumentPreview({ doc, heading, language }) {
           </p>
 
           <a href={doc.url} target="_blank" rel="noreferrer">
-            {language === 'en' ? 'Open document in a new tab' : 'Buka dokumen di tab baru'} ↗
+            {language === 'en' ? 'Open document in a new tab' : 'Buka dokumen di tab baru'}
           </a>
         </div>
       ) : (
         <>
           {loading && (
             <Loading label={language === 'en' ? 'Loading document...' : 'Memuat dokumen...'}>
-              <Skeleton className="h-[66vh] max-h-[740px] min-h-[340px] w-full rounded-[14px]" />
+              <Skeleton className="h-[66vh] max-h-[740px] min-h-[340px] w-full" style={{ borderRadius: 18 }} />
             </Loading>
           )}
 
@@ -107,7 +110,7 @@ function DocumentPreview({ doc, heading, language }) {
               </p>
 
               <a href={doc.url} target="_blank" rel="noreferrer">
-                {language === 'en' ? 'Open document in a new tab' : 'Buka dokumen di tab baru'} ↗
+                {language === 'en' ? 'Open document in a new tab' : 'Buka dokumen di tab baru'}
               </a>
             </div>
           )}
@@ -122,7 +125,7 @@ export default function DocumentModal({ item, kind = 'document', onClose, langua
   const [opener] = useState(() => document.activeElement)
   if (!item) return null
 
-  const docs = Array.isArray(item.documents) ? item.documents.filter((doc) => doc?.url) : []
+  const docs = Array.isArray(item.documents) ? item.documents.filter((doc) => safeHref(doc?.url)) : []
 
   if (!docs.length) return null
 
@@ -153,45 +156,38 @@ export default function DocumentModal({ item, kind = 'document', onClose, langua
             item.role ||
             item.company) || heading
 
+  const first = docs[0].url
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         aria-describedby={undefined}
         onCloseAutoFocus={() => opener?.focus({ preventScroll: true })}
         closeLabel={language === 'en' ? 'Close' : 'Tutup'}
-        className="flex h-[92dvh] w-[calc(100%-20px)] max-w-[960px] flex-col gap-0 overflow-hidden p-0 sm:h-[min(90vh,1060px)]"
+        className="doc-dialog"
       >
-        <header className="border-b bg-muted/45 py-5 pl-4 pr-16 sm:pl-6">
-          <p className="mb-1 text-[0.68rem] uppercase tracking-[0.16em] text-brand">{heading}</p>
-          <DialogTitle className="text-[clamp(1.2rem,2.4vw,1.55rem)] leading-tight">
-            {title}
-          </DialogTitle>
+        <header className="doc-head" style={{ paddingRight: 80 }}>
+          <div>
+            <Badge variant="eyebrow" className="c-amber">{heading}</Badge>
+            <DialogTitle asChild><h2>{title}</h2></DialogTitle>
+          </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background px-4 py-5 sm:px-6">
+        <div className="doc-body" style={{ flexDirection: 'column' }}>
           {docs.map((doc, index) => (
-            <DocumentPreview
-              key={`${doc.url}-${index}`}
-              doc={doc}
-              heading={heading}
-              language={language}
-            />
+            <DocumentPreview key={`${doc.url}-${index}`} doc={doc} heading={heading} language={language} />
           ))}
         </div>
 
-        <footer className="flex items-center gap-3 border-t px-4 py-3.5 sm:px-6">
-          {kind === 'resume' && (
-            <Button variant="outline" size="sm" asChild>
-              <a href={googleDriveDownload(docs[0].url)} target="_blank" rel="noopener noreferrer">
-                {language === 'en' ? 'Download' : 'Unduh'}
-              </a>
-            </Button>
-          )}
-          <DialogClose asChild>
-            <Button variant="outline" size="sm" className="ml-auto">
-              {language === 'en' ? 'Close' : 'Tutup'}
-            </Button>
-          </DialogClose>
+        <footer className="doc-foot">
+          <a className="link" href={first} target="_blank" rel="noopener noreferrer">
+            {language === 'en' ? 'Open in a new tab' : 'Buka di tab baru'}
+          </a>
+          <Button asChild>
+            <a href={googleDriveDownload(first)} target="_blank" rel="noopener noreferrer">
+              {language === 'en' ? 'Download' : 'Unduh'}
+              <Icon name="dl" />
+            </a>
+          </Button>
         </footer>
       </DialogContent>
     </Dialog>

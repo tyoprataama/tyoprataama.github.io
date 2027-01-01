@@ -1,81 +1,50 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import Icon from './Icon.jsx'
 import { fetchLastUpdated } from '../api/articles.js'
 import { useLanguage } from '../context/LanguageContext.jsx'
 
 export default function Footer() {
   const { language } = useLanguage()
+  const { pathname } = useLocation()
   const [lastUpdate, setLastUpdate] = useState(null)
+  const isId = language === 'id'
 
   useEffect(() => {
     let alive = true
     fetchLastUpdated()
-      .then((d) => {
-        if (alive && d) {
-          setLastUpdate(d)
-        }
-      })
+      .then((d) => alive && d && setLastUpdate(d))
       .catch(() => {})
     return () => {
       alive = false
     }
   }, [])
 
-  const isId = language === 'id'
-
-  const formattedDate = lastUpdate
-    ? new Intl.DateTimeFormat(isId ? 'id-ID' : 'en-US', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(new Date(lastUpdate))
+  const date = lastUpdate
+    ? new Intl.DateTimeFormat(isId ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(lastUpdate))
     : ''
 
   return (
-    <footer className="foot">
-      <div className="wrap foot-inner">
-        <div className="foot-brand-col">
-          <Link
-            to="/"
-            className="foot-wordmark"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          >
-            <span>
-              ty<em>0oo</em>.
-            </span>
-          </Link>
-          <div className="c">
-            Tyo Pratama Priyanto Putra © {new Date().getFullYear()}
-            {formattedDate &&
-              ` · ${isId ? 'Terakhir diperbarui' : 'Last update'}: ${formattedDate}`}
+    // On the home page the blue contact section sits right above, so the two read as one band.
+    <footer className="blue foot" style={pathname === '/' ? { paddingTop: 0 } : undefined}>
+      <div className="wrap">
+        <div className="foot-links">
+          <div>
+            <a className="pill sm" href="https://www.linkedin.com/in/tyo-pratama/" target="_blank" rel="me noreferrer">LinkedIn<Icon name="ne" /></a>
+            <Link className="pill sm" to="/blog">{isId ? 'Tulisan' : 'Writing'}</Link>
+            <a className="pill sm" href="mailto:tyopriyantoputra@gmail.com">Email</a>
           </div>
-        </div>
-
-        <div className="s">
-          <Link to="/blog">{isId ? 'Tulisan' : 'Writing'}</Link>
-          <a
-            href="https://www.linkedin.com/in/tyo-pratama/"
-            target="_blank"
-            rel="me noreferrer"
-          >
-            LinkedIn ↗
-          </a>
-          {/* <a
-            href="https://github.com/tyoprataama"
-            target="_blank"
-            rel="me noreferrer"
-          >
-            GitHub ↗
-          </a> */}
-          <a href="mailto:tyopriyantoputra@gmail.com">Email</a>
-          <button
-            type="button"
-            className="top-btn"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          >
-            {isId ? 'Ke atas ↑' : 'Top ↑'}
+          <button type="button" className="pill sm" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <Icon name="up" />
+            <span>{isId ? 'Ke atas' : 'Back to top'}</span>
           </button>
+        </div>
+        <div className="foot-base">
+          <span className="num">
+            © {new Date().getFullYear()} Tyo Pratama Priyanto Putra
+            {date && ` · ${isId ? 'Terakhir diperbarui' : 'Last update'}: ${date}`}
+          </span>
+          <span>{isId ? 'Dirancang & dikode di Kediri' : 'Designed & coded in Kediri'}</span>
         </div>
       </div>
     </footer>

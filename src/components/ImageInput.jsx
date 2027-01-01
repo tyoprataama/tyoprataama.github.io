@@ -1,46 +1,41 @@
 import { useRef, useState } from 'react'
+import Icon from './Icon.jsx'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { resolveImageSrc } from '../lib/helpers.js'
 import { uploadImage } from '../lib/storage.js'
 
-const MAX_BYTES = 5 * 1024 * 1024 // batas 5 MB (ubah sesuai kebutuhan)
+const MAX_BYTES = 5 * 1024 * 1024 // 5 MB
+const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
-// Input gambar hibrida:
-//  - Upload file dari device → disimpan di Supabase Storage (bucket), DB hanya simpan URL-nya.
-//  - Tempel link gambar (mis. Google Drive) yang otomatis ter-render.
-// Catatan: penghapusan file bucket ditangani di api/articles.js saat artikel disimpan/dihapus.
-export default function ImageInput({ value, onChange, onUploaded, onRemove, label = 'Gambar' }) {
+// Image field: upload to the Supabase bucket (the database keeps only the URL) or paste a link (e.g. Google Drive).
+// `preview` replaces the default thumbnail (project art, round profile photo). Bucket clean-up is the caller's job.
+export default function ImageInput({ value, onChange, onUploaded, onRemove, note = 'JPG, PNG, atau WebP, maks. 5 MB.', preview, allowLink = true }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const fileRef = useRef(null)
 
   const onFile = async (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     setErr('')
-    if (!file.type.startsWith('image/')) {
-      setErr('File harus berupa gambar.')
-      return
-    }
-    if (file.size > MAX_BYTES) {
-      setErr(`Ukuran ${(file.size / 1024 / 1024).toFixed(2)} MB melebihi batas 5 MB.`)
-      return
-    }
+    // SVG is refused on purpose: it can carry scripts when opened from the bucket URL.
+    if (!TYPES.includes(file.type)) return setErr('File harus JPG, PNG, WebP, atau GIF.')
+    if (file.size > MAX_BYTES) return setErr(`Ukuran ${(file.size / 1024 / 1024).toFixed(2)} MB melebihi batas 5 MB.`)
     setBusy(true)
     try {
       const url = await uploadImage(file)
-      onChange(url) // simpan URL publik, bukan base64
+      onChange(url)
       if (onUploaded) await onUploaded(url)
     } catch (e2) {
       setErr('Gagal upload: ' + (e2?.message || e2))
     } finally {
       setBusy(false)
-      if (fileRef.current) fileRef.current.value = ''
     }
   }
 
-  const removeImage = async () => {
+  const remove = async () => {
     setErr('')
     try {
       if (onRemove) await onRemove(value)
@@ -50,42 +45,31 @@ export default function ImageInput({ value, onChange, onUploaded, onRemove, labe
     }
   }
 
-  const previewSrc = value && !/^(https?:|data:|blob:|\/)/i.test(value)
-    ? `${import.meta.env.BASE_URL}${value}`
-    : resolveImageSrc(value)
+  const src = value && !/^(https?:|data:|blob:|\/)/i.test(value) ? `${import.meta.env.BASE_URL}${value}` : resolveImageSrc(value)
 
   return (
-    <div className="rounded-sm2 border border-line bg-panel p-3">
-      <div className="mb-2 text-[0.72rem] font-medium uppercase tracking-wider text-ink-muted">{label}</div>
-
-      {value && (
-        <div className="mb-2 flex items-center gap-3">
-          <img src={previewSrc} alt="" className="h-16 w-16 rounded-md object-cover" />
-          <Button type="button" variant="destructive" size="xs" disabled={busy} onClick={removeImage}>
-            Hapus gambar
+    <div className="drop">
+      <div className="drop-prev">{preview || (value ? <img src={src} alt="" /> : <Icon name="img" />)}</div>
+      <div className="drop-txt">
+        <p>{note}</p>
+        <div className="row">
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
+            <Icon name="upload" />
+            {busy ? 'Mengupload…' : value ? 'Ganti file' : 'Pilih file'}
           </Button>
+          {value && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={remove}>Hapus</Button>}
+          <input ref={fileRef} type="file" accept={TYPES.join(',')} onChange={onFile} hidden />
         </div>
-      )}
-
-      <div className="grid gap-2">
-        <Input
-          aria-label={label}
-          placeholder="Tempel link gambar (mis. Google Drive)"
-          value={value || ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="xs"
-            type="button"
-            disabled={busy}
-            onClick={() => fileRef.current?.click()}
-          >
-            {busy ? 'Mengupload…' : '⬆ Upload ke Storage'}
-          </Button>
-          <span className="text-[0.72rem] text-ink-muted">maks 5 MB</span>
-          <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" />
-        </div>
-        {err && <p className="text-[0.78rem] text-destructive">{err}</p>}
+        {allowLink && (
+          <Input
+            className="mt-2.5"
+            aria-label="Link gambar"
+            placeholder="atau tempel link gambar (mis. Google Drive)"
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value.trim())}
+          />
+        )}
+        {err && <p role="alert" className="mt-2 text-destructive">{err}</p>}
       </div>
     </div>
   )

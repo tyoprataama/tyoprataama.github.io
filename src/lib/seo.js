@@ -28,8 +28,8 @@ export function pageMeta(pathname, language) {
         ? `${NAME} — Ahli K3 Umum, Analisis Data & Operasional`
         : `${NAME} — Occupational Safety, Data & Operations`,
       description: isId
-        ? `Portofolio resmi ${NAME} — Ahli K3 Umum (BNSP & Kemnaker), analis data, dan operasional di Kediri, Jawa Timur. Jelajahi profil, proyek, pengalaman, dan tulisan.`
-        : `Official portfolio of ${NAME} — Certified Occupational Health & Safety (AK3 Umum), data analyst, and operations professional in East Java.`,
+        ? `${NAME}: lulusan Ekonomi bersertifikat AK3 Umum (Kemnaker & BNSP) dengan 3+ tahun operasional lapangan, siap untuk posisi K3 dan operasional di industri.`
+        : `${NAME}: AK3 Umum–certified economics graduate with 3+ years of field operations, seeking HSE and operations roles in Indonesian industry.`,
     }
   }
   if (path === '/blog') {
@@ -37,8 +37,8 @@ export function pageMeta(pathname, language) {
       ...base,
       title: `${isId ? 'Tulisan' : 'Writing'} | ${NAME}`,
       description: isId
-        ? `Tulisan dan esai ${NAME} tentang Keselamatan Kerja (K3), analisis data, teknologi, dan operasional.`
-        : `Articles and notes by ${NAME} on occupational safety, data analysis, technology, and operations.`,
+        ? `Tulisan ${NAME} tentang K3, data, operasional, keuangan, serta buku dan tontonan favorit.`
+        : `Writing by ${NAME} on work safety, data, operations, money, and favourite books and shows.`,
     }
   }
   // Placeholder until Article.jsx has loaded the article and applies articleMeta().

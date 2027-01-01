@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Highlight, Prism } from 'prism-react-renderer'
-import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useLanguage } from '../context/LanguageContext.jsx'
@@ -51,7 +50,6 @@ function CopyButton({ value }) {
   const { language } = useLanguage()
   const [copied, setCopied] = useState(false)
   const isEn = language === 'en'
-  const label = copied ? (isEn ? 'Copied' : 'Tersalin') : isEn ? 'Copy code' : 'Salin kode'
   const copy = async () => {
     try {
       await copyText(value)
@@ -62,17 +60,8 @@ function CopyButton({ value }) {
     }
   }
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className="size-8 shrink-0 text-[var(--code-muted)] hover:bg-[var(--code-hover)] hover:text-[var(--code-fg)]"
-      onClick={copy}
-      aria-label={label}
-      title={label}
-    >
-      {copied ? <Check className="text-[var(--code-type)]" /> : <Copy />}
-      <span className="sr-only" aria-live="polite">{copied ? label : ''}</span>
+    <Button type="button" variant="bare" className="copy" onClick={copy} aria-live="polite">
+      {copied ? (isEn ? 'Copied' : 'Tersalin') : isEn ? 'Copy' : 'Salin'}
     </Button>
   )
 }
@@ -81,16 +70,16 @@ export default function CodeBlock({ code, lang, label, className }) {
   const language = CODE_LANGUAGES.includes(lang) ? lang : 'plaintext'
   return (
     <figure
-      className={cn('code-block not-prose my-9 overflow-hidden rounded-[14px] border', className)}
+      className={cn('code-block', className)}
     >
-      <figcaption className="flex items-center justify-between gap-3 border-b py-1 pl-4 pr-1.5 font-mono text-[0.75rem]">
-        <span className="truncate">{label || language}</span>
+      <figcaption>
+        <span>{label || language}</span>
         <CopyButton value={code} />
       </figcaption>
       <Highlight code={code} language={language} theme={noInlineColors}>
         {({ tokens, getLineProps, getTokenProps }) => (
           // Long snippets scroll inside the block both ways instead of stretching the article.
-          <pre tabIndex={0} className="m-0 max-h-[28rem] overflow-auto p-4 font-mono text-[0.86rem] leading-[1.7]">
+          <pre tabIndex={0}>
             <code>
               {tokens.map((line, i) => (
                 <div key={i} {...getLineProps({ line })}>

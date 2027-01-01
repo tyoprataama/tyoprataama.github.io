@@ -1,8 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useState
-} from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import {
   tagColorClass,
@@ -12,30 +8,18 @@ import {
   formatReadTime,
   sortPinnedThenDate,
   dateTimeLabel,
+  resolveImageSrc,
 } from '../lib/helpers.js'
 import { AdminFallback, AdminListSkeleton, Loading } from '../components/Skeletons.jsx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Textarea } from '@/components/ui/textarea'
 import ImageInput from '../components/ImageInput.jsx'
 import CodeBlock, { CODE_LANGUAGES } from '../components/CodeBlock.jsx'
-import {
-  fetchArticles,
-  createArticle,
-  updateArticle,
-  deleteArticle,
-} from '../api/articles.js'
+import Icon from '../components/Icon.jsx'
+import { AdminHead, Check, Field, LangSwitch, OptionSelect, RowActions, chipsOf } from '../components/AdminKit.jsx'
+import { fetchArticles, createArticle, updateArticle, deleteArticle } from '../api/articles.js'
 import Pagination from '../components/Pagination.jsx'
 import HomeManager from './HomeManager.jsx'
 
@@ -48,21 +32,18 @@ const EMPTY = {
 
 const NEW_TAG = '+ Kategori baru'
 const BLOCK_TYPES = ['paragraph', 'heading', 'blockquote', 'pullquote', 'image', 'code', 'link']
+const ITEMS_PER_PAGE = 5
+const pad = (n) => String(n).padStart(2, '0')
+const LOGIN_CARDS = [['#4763d6', 'translateX(-150px) rotate(-14deg)'], ['#8a55d0', 'translateX(150px) rotate(14deg)'], ['#c25b5b', 'translateY(-30px)']]
 
-function OptionSelect({ value, onChange, options, label, className }) {
+// Field wrapper for controls that are not text inputs (Radix Select); a <div> because Select is not labelable.
+function SelectField({ text, hint, children }) {
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className={className}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option} value={option}>
-            {option}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div className="field">
+      <span>{text}</span>
+      {children}
+      {hint && <small>{hint}</small>}
+    </div>
   )
 }
 
@@ -76,6 +57,7 @@ function LoginForm() {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (busy) return
     setBusy(true); setError('')
     const res = await login(email.trim(), pass)
     if (!res.ok) setError(res.error)
@@ -83,19 +65,21 @@ function LoginForm() {
   }
 
   return (
-    <main className="relative z-[1] mx-auto flex min-h-[80vh] max-w-[420px] flex-col justify-center px-6">
-      <Card className="p-9 shadow-soft">
-        <h1 className="mb-1 text-[1.8rem] text-ink">Admin Login</h1>
-        <p className="mb-6 text-[0.85rem] text-ink-secondary">Masuk untuk mengelola artikel.</p>
-        <form onSubmit={submit} className="flex flex-col gap-3">
-          <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email / ID" aria-label="Email / ID" autoComplete="username" className="h-12 px-4" />
-          <Input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Password" aria-label="Password" autoComplete="current-password" className="h-12 px-4" />
-          {error && <p className="text-[0.82rem] text-destructive">{error}</p>}
-          <Button type="submit" disabled={busy} className="mt-1">
-            {busy ? 'Memproses…' : 'Masuk'}
-          </Button>
+    <main className="page wrap adm">
+      <div className="login-wrap">
+        <div className="login-cards" aria-hidden="true">
+          {LOGIN_CARDS.map(([c, t]) => <span key={c} style={{ '--c': c, transform: t }} />)}
+        </div>
+        <form className="login" onSubmit={submit}>
+          <Badge variant="eyebrow" className="c-amber">Admin</Badge>
+          <h1>Masuk</h1>
+          <p>Kelola artikel dan konten beranda.</p>
+          <Field label="Email / ID" value={email} onChange={setEmail} placeholder="Email / ID" autoComplete="username" required maxLength={254} />
+          <Field label="Password" type="password" value={pass} onChange={setPass} placeholder="Password" autoComplete="current-password" required maxLength={128} />
+          {error && <p role="alert" className="text-[0.86rem] text-destructive">{error}</p>}
+          <Button type="submit" disabled={busy}>{busy ? 'Memproses…' : 'Masuk'}<Icon name="e" /></Button>
         </form>
-      </Card>
+      </div>
     </main>
   )
 }
@@ -105,36 +89,23 @@ function ArticleForm({ initial, onSave, onCancel, categories }) {
   const [form, setForm] = useState(() => ({
     ...EMPTY,
     ...initial,
-    body: Array.isArray(initial?.body) && initial.body.length
-      ? initial.body
-      : [{ type: 'paragraph', text: '' }],
+    body: Array.isArray(initial?.body) && initial.body.length ? initial.body : [{ type: 'paragraph', text: '' }],
     bodyEn: Array.isArray(initial?.bodyEn) ? initial.bodyEn : [],
   }))
   const [busy, setBusy] = useState(false)
   const [newTag, setNewTag] = useState(false)
   const [language, setLanguage] = useState('id')
+  const en = language === 'en'
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }))
-  const titleKey = language === 'id' ? 'title' : 'titleEn'
-  const slugKey = language === 'id' ? 'slug' : 'slugEn'
-  const subtitleKey = language === 'id' ? 'subtitle' : 'subtitleEn'
-  const tagKey = language === 'id' ? 'tag' : 'tagEn'
-  const bodyKey = language === 'id' ? 'body' : 'bodyEn'
+  const titleKey = en ? 'titleEn' : 'title'
+  const subtitleKey = en ? 'subtitleEn' : 'subtitle'
+  const bodyKey = en ? 'bodyEn' : 'body'
   const blocks = Array.isArray(form[bodyKey]) ? form[bodyKey] : []
 
-  const setBlock = (index, patch) => setForm((current) => ({
-    ...current,
-    [bodyKey]: (Array.isArray(current[bodyKey]) ? current[bodyKey] : []).map((block, i) =>
-      i === index ? { ...block, ...patch } : block
-    ),
-  }))
-  const addBlock = () => setForm((current) => ({
-    ...current,
-    [bodyKey]: [...(Array.isArray(current[bodyKey]) ? current[bodyKey] : []), { type: 'paragraph', text: '' }],
-  }))
-  const removeBlock = (index) => setForm((current) => ({
-    ...current,
-    [bodyKey]: (Array.isArray(current[bodyKey]) ? current[bodyKey] : []).filter((_, i) => i !== index),
-  }))
+  const setBlocks = (fn) => setForm((current) => ({ ...current, [bodyKey]: fn(Array.isArray(current[bodyKey]) ? current[bodyKey] : []) }))
+  const setBlock = (index, patch) => setBlocks((list) => list.map((block, i) => (i === index ? { ...block, ...patch } : block)))
+  const addBlock = () => setBlocks((list) => [...list, { type: 'paragraph', text: '' }])
+  const removeBlock = (index) => setBlocks((list) => list.filter((_, i) => i !== index))
   const copyIndonesianStructure = () => {
     setForm((current) => ({
       ...current,
@@ -163,129 +134,140 @@ function ArticleForm({ initial, onSave, onCancel, categories }) {
     }
   }
 
+  const tagClass = (t) => tagColorClass(colorForTag(t))
 
   return (
-    <Card className="p-6 shadow-card">
-      <h2 className="mb-4 text-[1.3rem] text-ink">{form.id ? 'Edit Artikel' : 'Artikel Baru'}</h2>
-      <Tabs value={language} onValueChange={setLanguage}>
-        <TabsList className="mb-5 w-full">
-          <TabsTrigger className="flex-1" value="id">🇮🇩 Indonesia</TabsTrigger>
-          <TabsTrigger className="flex-1" value="en">🇺🇸 English</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      {language === 'en' && (
-        <div className="mb-4 rounded-sm2 border border-line bg-panel p-3 text-sm text-ink-secondary">
-          Isi terjemahan Inggris di tab ini. Data Indonesia dan metadata bersama tidak berubah saat berpindah tab.
-          {blocks.length === 0 && <div className="mt-2 flex flex-wrap items-center gap-2"><span>Konten Inggris masih kosong.</span><Button type="button" variant="outline" size="xs" onClick={copyIndonesianStructure}>Salin struktur blok Indonesia</Button></div>}
+    <main className="page wrap adm">
+      <AdminHead title={form.id ? 'Edit artikel' : 'Artikel baru'} sub={form.id ? form.title : 'Isi judul, kategori, lalu tambahkan blok.'}>
+        <Button variant="outline" onClick={onCancel}>Batal</Button>
+        <Button onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</Button>
+      </AdminHead>
+      <LangSwitch value={language} onChange={setLanguage} />
+      {en && (
+        <div className="adm-note" style={{ marginTop: 16 }}>
+          Isi terjemahan Inggris di tab ini. Data Indonesia dan metadata bersama tidak berubah saat berpindah tab.{' '}
+          <Button type="button" variant="link" onClick={copyIndonesianStructure}>
+            {blocks.length ? 'Salin ulang struktur blok Indonesia' : 'Salin struktur blok Indonesia'}
+          </Button>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Input placeholder={language === 'id' ? 'Judul' : 'English title'} value={form[titleKey] || ''} onChange={(e) => set(titleKey, e.target.value)} />
-        {language === 'id' && <Input placeholder="Slug (mis. siapakah-saya)" value={form.slug || ''} onChange={(e) => set('slug', e.target.value)} />}
-        {language === 'id' && <Input placeholder="Tanggal (18 April 2026)" value={form.date || ''} onChange={(e) => set('date', e.target.value)} />}
-        <Input placeholder="Waktu upload (mis. 19:00 WIB)" value={form.time || ''} onChange={(e) => set('time', e.target.value)} />
-        <Input type="number" min="1" placeholder="Lama baca (menit)" value={parseReadMinutes(form.readTime)} onChange={(e) => set('readTime', formatReadTime(e.target.value))} />
-        
-        {newTag ? (
-          <div className="flex gap-2">
-            <Input autoFocus aria-label="Nama kategori baru" placeholder="Nama kategori baru" value={form.tag || ''} onChange={(e) => setForm((current) => ({ ...current, tag: e.target.value, tagColor: colorForTag(e.target.value) }))} />
-            <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { setNewTag(false); setForm((current) => ({ ...current, tag: initial?.tag || 'Career', tagColor: colorForTag(initial?.tag || 'Career') })) }}>Batal</Button>
-          </div>
-        ) : (
-          <OptionSelect
-            label="Kategori"
-            value={form.tag || 'Career'}
-            onChange={(tag) => tag === NEW_TAG
-              ? (setNewTag(true), setForm((current) => ({ ...current, tag: '' })))
-              : setForm((current) => ({ ...current, tag, tagColor: colorForTag(tag) }))}
-            options={[...new Set([...categories, form.tag].filter(Boolean)), NEW_TAG]}
-          />
-        )}
 
-        <label className="flex items-center gap-2 text-[0.85rem] text-ink"><Checkbox checked={!!form.isPinned} onCheckedChange={(checked) => set('isPinned', checked === true)} /> Pinned</label>
-      </div>
-      <Textarea className="mt-3" rows={2} placeholder={language === 'id' ? 'Subtitle' : 'English subtitle'} value={form[subtitleKey] || ''} onChange={(e) => set(subtitleKey, e.target.value)} />
-      <div className="mt-3">
-        <ImageInput label="Gambar hero (berlaku untuk kedua bahasa)" value={form.urlPicture || ''} onChange={(value) => setForm((current) => ({ ...current, urlPicture: value, picture: !!value }))} />
-      </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-[0.72rem] font-medium uppercase tracking-wider text-ink-muted">{language === 'id' ? 'Isi Artikel (blok)' : 'Article Content (blocks)'}</div>
-        {language === 'en' && blocks.length > 0 && <Button type="button" variant="link" size="xs" onClick={copyIndonesianStructure}>Salin ulang struktur blok Indonesia</Button>}
-      </div>
-      <div className="mt-2 flex flex-col gap-3">
-        {blocks.length === 0 ? (
-          <p className="rounded-sm2 border border-dashed border-line p-4 text-sm text-ink-muted">Belum ada blok konten. Tekan “+ Tambah blok” untuk mulai menulis.</p>
-        ) : blocks.map((block, index) => (
-          <div key={`${bodyKey}-${index}`} className="rounded-sm2 border border-line bg-panel p-3">
-            <div className="mb-2 flex items-center gap-2">
-              <OptionSelect label="Jenis blok" className="w-40" value={block.type || 'paragraph'} onChange={(type) => setBlock(index, { type })} options={BLOCK_TYPES} />
-              <Button type="button" variant="destructive" size="xs" className="ml-auto" onClick={() => removeBlock(index)}>Hapus blok</Button>
-            </div>
-            {block.type === 'image' ? (
-              <div className="grid gap-2">
-                <ImageInput label="Gambar blok" value={block.url || ''} onChange={(url) => setBlock(index, { url })} />
-                <Input placeholder={language === 'id' ? 'Caption' : 'English caption'} value={block.caption || ''} onChange={(e) => setBlock(index, { caption: e.target.value })} />
-              </div>
-            ) : block.type === 'link' ? (
-              <div className="grid gap-2">
-                <Input type="url" placeholder="https://…" value={block.url || ''} onChange={(e) => setBlock(index, { url: e.target.value })} />
-                <Input placeholder={language === 'id' ? 'Teks link (kosongkan = tampilkan URL)' : 'English link text (empty = show URL)'} value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />
-              </div>
-            ) : block.type === 'code' ? (
-              <div className="grid gap-2">
-                <div className="flex gap-2">
-                  <OptionSelect label="Bahasa kode" className="w-40 shrink-0" value={CODE_LANGUAGES.includes(block.lang) ? block.lang : 'plaintext'} onChange={(lang) => setBlock(index, { lang })} options={CODE_LANGUAGES} />
-                  <Input placeholder="Label opsional (mis. App.jsx, terminal)" value={block.caption || ''} onChange={(e) => setBlock(index, { caption: e.target.value })} />
+      <div className="editor">
+        <div className="ed-main">
+          <Field label={en ? 'English title' : 'Judul'} value={form[titleKey]} onChange={(v) => set(titleKey, v)} />
+          <Field label={en ? 'English subtitle' : 'Subtitle'} area rows={2} value={form[subtitleKey]} onChange={(v) => set(subtitleKey, v)} />
+          <div className="ed-label">
+            <span>{en ? 'Article content (blocks)' : 'Isi artikel (blok)'}</span>
+            <Badge className="c-sky num">{blocks.length} blok</Badge>
+          </div>
+          {blocks.length === 0 ? (
+            <p className="adm-empty">Belum ada blok konten. Tekan “Tambah blok” untuk mulai menulis.</p>
+          ) : blocks.map((block, index) => {
+            const text = typeof block.text === 'string' ? block.text : ''
+            return (
+              <div key={`${bodyKey}-${index}`} className="blk">
+                <div className="blk-head">
+                  <span className="blk-n num">{pad(index + 1)}</span>
+                  <OptionSelect label="Jenis blok" value={block.type || 'paragraph'} onChange={(type) => setBlock(index, { type })} options={BLOCK_TYPES} />
+                  <Button type="button" variant="danger" className="sm" onClick={() => removeBlock(index)} aria-label={`Hapus blok ${index + 1}`}><Icon name="trash" /></Button>
                 </div>
-                <Textarea rows={6} spellCheck={false} className="font-mono text-[0.82rem]" placeholder="Kode…" value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />
-                {block.text ? <CodeBlock className="my-0" code={block.text} lang={block.lang} label={block.caption} /> : null}
+                {block.type === 'image' ? (
+                  <>
+                    <ImageInput note="Gambar blok. JPG, PNG, atau WebP." value={block.url || ''} onChange={(url) => setBlock(index, { url })} />
+                    <Field label={en ? 'English caption' : 'Keterangan gambar'} value={block.caption} onChange={(caption) => setBlock(index, { caption })} />
+                  </>
+                ) : block.type === 'link' ? (
+                  <div className="two">
+                    <Field label="URL" type="url" placeholder="https://…" value={block.url} onChange={(url) => setBlock(index, { url })} />
+                    <Field label={en ? 'Link text (optional)' : 'Teks tautan (opsional)'} placeholder="Kosongkan = tampilkan URL" value={text} onChange={(v) => setBlock(index, { text: v })} />
+                  </div>
+                ) : block.type === 'code' ? (
+                  <>
+                    <div className="two">
+                      <SelectField text="Bahasa kode">
+                        <OptionSelect label="Bahasa kode" value={CODE_LANGUAGES.includes(block.lang) ? block.lang : 'plaintext'} onChange={(lang) => setBlock(index, { lang })} options={CODE_LANGUAGES} />
+                      </SelectField>
+                      <Field label="Label (opsional)" placeholder="mis. App.jsx, terminal" value={block.caption} onChange={(caption) => setBlock(index, { caption })} />
+                    </div>
+                    <Field label="Kode" area rows={6} mono value={text} onChange={(v) => setBlock(index, { text: v })} />
+                    {text && <div className="blk-prev"><span>Pratinjau</span><CodeBlock code={text} lang={block.lang} label={block.caption} /></div>}
+                  </>
+                ) : block.type === 'heading' ? (
+                  <Field label="Teks" value={text} onChange={(v) => setBlock(index, { text: v })} />
+                ) : (
+                  <Field label="Teks" area rows={block.type === 'paragraph' ? 4 : 2} value={text} onChange={(v) => setBlock(index, { text: v })} />
+                )}
+              </div>
+            )
+          })}
+          <Button type="button" variant="outline" size="sm" style={{ justifySelf: 'start' }} onClick={addBlock}><Icon name="plus" />Tambah blok</Button>
+        </div>
+
+        <aside className="ed-side">
+          <Card className="panel">
+            <h3>Detail</h3>
+            {!en && <Field label="Slug" placeholder="mis. siapakah-saya" value={form.slug} onChange={(v) => set('slug', v)} />}
+            {!en && <Field label="Tanggal" placeholder="18 April 2026" value={form.date} onChange={(v) => set('date', v)} />}
+            <div className="two">
+              <Field label="Waktu upload" placeholder="19:00 WIB" value={form.time} onChange={(v) => set('time', v)} />
+              <Field label="Lama baca (menit)" type="number" min="1" value={parseReadMinutes(form.readTime)} onChange={(v) => set('readTime', formatReadTime(v))} />
+            </div>
+            {newTag ? (
+              <div className="field">
+                <span>Kategori baru</span>
+                <div className="inline-row">
+                  <Input autoFocus aria-label="Nama kategori baru" placeholder="Nama kategori baru" value={form.tag || ''} onChange={(e) => setForm((current) => ({ ...current, tag: e.target.value, tagColor: colorForTag(e.target.value) }))} />
+                  <Button type="button" variant="outline" size="sm" onClick={() => { setNewTag(false); setForm((current) => ({ ...current, tag: initial?.tag || 'Career', tagColor: colorForTag(initial?.tag || 'Career') })) }}>Batal</Button>
+                </div>
+                <small>Warna badge dipilih otomatis dari nama kategori.</small>
               </div>
             ) : (
-              <Textarea rows={3} placeholder={language === 'id' ? 'Teks…' : 'English text…'} value={typeof block.text === 'string' ? block.text : ''} onChange={(e) => setBlock(index, { text: e.target.value })} />
+              <SelectField text="Kategori" hint={chipsOf([form.tag || 'Career'], tagClass)}>
+                <OptionSelect
+                  label="Kategori"
+                  value={form.tag || 'Career'}
+                  onChange={(tag) => tag === NEW_TAG
+                    ? (setNewTag(true), setForm((current) => ({ ...current, tag: '' })))
+                    : setForm((current) => ({ ...current, tag, tagColor: colorForTag(tag) }))}
+                  options={[...new Set([...categories, form.tag].filter(Boolean)), NEW_TAG]}
+                />
+              </SelectField>
             )}
-          </div>
-        ))}
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={addBlock}>+ Tambah blok</Button>
+            <Check label="Pinned" checked={form.isPinned} onChange={(v) => set('isPinned', v)} />
+          </Card>
+          <Card className="panel">
+            <h3>Gambar hero</h3>
+            <ImageInput note="Berlaku untuk kedua bahasa. JPG, PNG, atau WebP." value={form.urlPicture || ''} onChange={(value) => setForm((current) => ({ ...current, urlPicture: value, picture: !!value }))} />
+          </Card>
+        </aside>
       </div>
-      <div className="mt-5 flex gap-3">
-        <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</Button>
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>Batal</Button>
-      </div>
-    </Card>
+    </main>
   )
 }
 
 // ── Dashboard ───────────────────────────────────────────
 function Dashboard() {
   const { logout } = useAuth()
-
   const [list, setList] = useState([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(null)
   const [showHomeManager, setShowHomeManager] = useState(false)
-
   const [filter, setFilter] = useState('all')
   const [currentPage, setCurrentPage] = useState(1)
 
-  const ITEMS_PER_PAGE = 5
-
   const load = () => {
     setLoading(true)
-
     fetchArticles()
       .then(setList)
+      .catch((error) => alert('Gagal memuat artikel: ' + (error?.message || error)))
       .finally(() => setLoading(false))
   }
 
   useEffect(load, [])
 
   const handleSave = async (form) => {
-    if (form.id) {
-      await updateArticle(form.id, form)
-    } else {
-      await createArticle(form)
-    }
-
+    if (form.id) await updateArticle(form.id, form)
+    else await createArticle(form)
     setEditing(null)
     setCurrentPage(1)
     load()
@@ -293,9 +275,11 @@ function Dashboard() {
 
   const handleDelete = async (a) => {
     if (!confirm(`Hapus "${a.title}"?`)) return
-
-    await deleteArticle(a.id)
-
+    try {
+      await deleteArticle(a.id)
+    } catch (error) {
+      alert('Gagal menghapus: ' + (error?.message || error))
+    }
     load()
   }
 
@@ -306,167 +290,61 @@ function Dashboard() {
     if (filter !== 'all' && !usedTags.includes(filter)) setFilter('all')
   }, [filter, usedTags])
 
-  // Filter berdasarkan tema.
-  const filteredList = useMemo(() => {
-    const result =
-      filter === 'all'
-        ? list
-        : list.filter((a) => a.tag === filter)
+  const filteredList = useMemo(() => sortPinnedThenDate(filter === 'all' ? list : list.filter((a) => a.tag === filter)), [list, filter])
+  const totalPages = Math.ceil(filteredList.length / ITEMS_PER_PAGE)
+  const paginatedList = filteredList.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
-    return sortPinnedThenDate(result)
-  }, [list, filter])
-
-  // Hitung jumlah halaman.
-  const totalPages = Math.ceil(
-    filteredList.length / ITEMS_PER_PAGE,
-  )
-
-  // Ambil artikel sesuai halaman aktif.
-  const paginatedList = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
-
-    return filteredList.slice(
-      startIndex,
-      startIndex + ITEMS_PER_PAGE,
-    )
-  }, [filteredList, currentPage])
-
-  // Ketika filter berubah → kembali ke page 1.
-  const handleFilterChange = (tag) => {
-    setFilter(tag)
-    setCurrentPage(1)
-  }
-
-  // Jika setelah delete artikel halaman aktif sudah tidak tersedia,
-  // pindahkan user ke halaman terakhir yang masih valid.
   useEffect(() => {
-    if (totalPages > 0 && currentPage > totalPages) {
-      setCurrentPage(totalPages)
-    }
+    if (totalPages > 0 && currentPage > totalPages) setCurrentPage(totalPages)
   }, [currentPage, totalPages])
 
-  if (showHomeManager) {
-    return <HomeManager onBack={() => setShowHomeManager(false)} onLogout={logout} />
-  }
+  if (showHomeManager) return <HomeManager onBack={() => setShowHomeManager(false)} onLogout={logout} />
 
   if (editing) {
-    return (
-      <main className="relative z-[1] mx-auto max-w-[760px] px-6 pb-24 pt-28">
-        <ArticleForm
-          initial={editing}
-          onSave={handleSave}
-          onCancel={() => setEditing(null)}
-          categories={[...new Set([...TAGS, ...usedTags])]}
-        />
-      </main>
-    )
+    return <ArticleForm initial={editing} onSave={handleSave} onCancel={() => setEditing(null)} categories={[...new Set([...TAGS, ...usedTags])]} />
   }
 
   return (
-    <main className="relative z-[1] mx-auto max-w-[900px] px-6 pb-24 pt-28">
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[1.7rem] text-ink sm:text-[2rem]">
-            Dashboard
-          </h1>
+    <main className="page wrap adm">
+      <AdminHead title="Dashboard" sub={`${filteredList.length} artikel${filter !== 'all' ? ` · ${filter}` : ''}`}>
+        <Button variant="outline" onClick={() => setShowHomeManager(true)}>Kelola Home</Button>
+        <Button onClick={() => setEditing({ ...EMPTY })}><Icon name="plus" />Artikel baru</Button>
+        <Button variant="outline" onClick={logout}>Keluar</Button>
+      </AdminHead>
 
-          <p className="text-[0.9rem] text-ink-secondary">
-            {filteredList.length} artikel
-            {filter !== 'all' && ` · ${filter}`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm"
-            onClick={() => setShowHomeManager(true)}
->
-            Kelola Home
-          </Button>
-          <Button size="sm"
-            onClick={() => setEditing({ ...EMPTY })}
->
-            + Artikel Baru
-          </Button>
-
-          <Button variant="outline" size="sm"
-            onClick={logout}
->
-            Keluar
-          </Button>
-        </div>
-      </div>
-
-      {/* Theme Filters */}
-      <div className="mb-5 flex flex-wrap gap-2">
-        {['all', ...usedTags].map((tag) => (
-          <Button key={tag} size="sm" variant={filter === tag ? "default" : "outline"} aria-pressed={filter === tag}
-            onClick={() => handleFilterChange(tag)}
->
-            {tag === 'all' ? 'Semua' : tag}
+      <div className="filters" role="group" aria-label="Saring kategori">
+        {[['all', list.length], ...usedTags.map((g) => [g, list.filter((a) => a.tag === g).length])].map(([g, n]) => (
+          <Button key={g} variant="bare" className={g === 'all' ? 'c-blue' : tagColorClass(colorForTag(g))} aria-pressed={filter === g} onClick={() => { setFilter(g); setCurrentPage(1) }}>
+            <i aria-hidden="true" />
+            {g === 'all' ? 'Semua' : g}
+            <sup>{n}</sup>
           </Button>
         ))}
       </div>
 
       {loading ? (
-        <Loading label="Memuat artikel…" className="flex flex-col gap-2.5"><AdminListSkeleton /></Loading>
+        <Loading label="Memuat artikel…" className="alist"><AdminListSkeleton /></Loading>
       ) : filteredList.length === 0 ? (
-        <Card className="py-16 text-center text-ink-muted">
-          Belum ada artikel di kategori ini.
-        </Card>
+        <p className="adm-empty">Belum ada artikel di kategori ini.</p>
       ) : (
         <>
-          {/* Article list */}
-          <div className="flex flex-col gap-2.5">
+          <div className="alist">
             {paginatedList.map((a) => (
-              <Card key={a.id} className="flex flex-col gap-3 p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
-                <div className="min-w-0">
-                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                    {a.isPinned && (
-                      <span className="text-[0.72rem] text-brand">
-                        📌 Pinned
-                      </span>
-                    )}
-
-                    <Badge variant="tag" className={tagColorClass(colorForTag(a.tag))}>
-                      {a.tag}
-                    </Badge>
-
-                    <span className="text-[0.75rem] text-ink-muted">
-                      {dateTimeLabel(a)}
-                    </span>
+              <div key={a.id} className={`arow${a.urlPicture ? ' has-thumb' : ''}`}>
+                {a.urlPicture && <div className="thumb"><img src={resolveImageSrc(a.urlPicture)} alt="" loading="lazy" /></div>}
+                <div style={{ minWidth: 0 }}>
+                  <div className="flags">
+                    {a.isPinned && <Badge className="c-lime">Pinned</Badge>}
+                    <Badge className={tagColorClass(colorForTag(a.tag))}>{a.tag}</Badge>
+                    <span className="meta num">{dateTimeLabel(a)}</span>
                   </div>
-
-                  <h3 className="truncate text-[0.95rem] font-medium text-ink">
-                    {a.title}
-                  </h3>
+                  <h3>{a.title}</h3>
                 </div>
-
-                <div className="flex flex-shrink-0 gap-2">
-                  <Button variant="outline" size="xs"
-                    onClick={() => setEditing(a)}
->
-                    Edit
-                  </Button>
-
-                  <Button variant="destructive" size="xs"
-                    onClick={() => handleDelete(a)}
->
-                    Hapus
-                  </Button>
-                </div>
-              </Card>
+                <RowActions name={a.title} onEdit={() => setEditing(a)} onDelete={() => handleDelete(a)} />
+              </div>
             ))}
           </div>
-
-          {/* Pagination */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredList.length}
-            itemsPerPage={ITEMS_PER_PAGE}
-            onPageChange={setCurrentPage}
-/>
+          <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filteredList.length} itemsPerPage={ITEMS_PER_PAGE} onPageChange={setCurrentPage} />
         </>
       )}
     </main>

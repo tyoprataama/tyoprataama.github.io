@@ -4,11 +4,13 @@ import { useLanguage } from '../context/LanguageContext.jsx'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
 import { applyMeta, pageMeta } from '../lib/seo.js'
+import { useJoinPresence } from '../lib/presence.js'
 
 // Persistent shell: masthead + routed page + footer.
 export default function RootLayout() {
   const location = useLocation()
   const { language } = useLanguage()
+  useJoinPresence(!location.pathname.startsWith('/admin')) // the owner in the admin is not a visitor
 
   // Layout effect: runs before Article's own effect, which overrides this with articleMeta().
   useLayoutEffect(() => {

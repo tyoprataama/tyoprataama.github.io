@@ -1,65 +1,43 @@
 import { Link } from 'react-router-dom'
+import Icon from '../components/Icon.jsx'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useLanguage } from '../context/LanguageContext.jsx'
 
-export default function NotFound() {
+const TEXT = {
+  en: {
+    k: 'Error 404', note: 'wrong landing!',
+    page: ['Page not found.', 'The page you are looking for does not exist or has been moved.', 'Back to home'],
+    article: ['Article not found.', 'The article may have been moved or does not exist.', 'All writing'],
+  },
+  id: {
+    k: 'Kesalahan 404', note: 'salah mendarat!',
+    page: ['Halaman tidak ditemukan.', 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.', 'Kembali ke beranda'],
+    article: ['Artikel tidak ditemukan.', 'Artikel yang Anda cari tidak ada atau sudah dipindahkan.', 'Semua tulisan'],
+  },
+}
+
+// `article`: used by Article.jsx when a slug does not exist, so the way back is the blog list.
+export default function NotFound({ article = false }) {
   const { language } = useLanguage()
-  const isId = language === 'id'
-
-  const content = {
-    id: {
-      eyebrow: 'Kesalahan 404',
-      title: 'Halaman tidak ditemukan.',
-      description: 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.',
-      back: '← Kembali ke beranda',
-    },
-    en: {
-      eyebrow: 'Error 404',
-      title: 'Page not found.',
-      description: 'The page you are looking for does not exist or has been moved.',
-      back: '← Back to home',
-    },
-  }
-
-  const text = content[isId ? 'id' : 'en']
+  const t = TEXT[language]
+  const [title, text, back] = t[article ? 'article' : 'page']
 
   return (
-    <main className="relative flex min-h-[82vh] flex-col items-center justify-center overflow-hidden px-5 py-28 text-center">
-      <div className="arch-backdrop" aria-hidden="true" />
-
-      <Card className="relative z-10 mx-auto max-w-[580px] p-8 shadow-card sm:p-12">
-        <div className="relative mx-auto mb-6 w-full max-w-[320px]">
-          <div
-            aria-hidden="true"
-            className="absolute left-[14%] top-[12%] h-[72%] w-[78%] bg-[#efece4]"
-            style={{
-              borderRadius: '63% 37% 48% 52% / 42% 48% 52% 58%',
-              transform: 'rotate(-12deg)',
-            }}
-          />
-          <div
-            className="relative z-10 aspect-[4/3] w-full bg-contain bg-center bg-no-repeat"
-            style={{ backgroundImage: "url('/assets/404error.svg')" }}
-            role="img"
-            aria-label="404 error illustration"
-          />
+    <main className="nf wrap">
+      <div className="nf-art">
+        {/* The sky box keeps its light colours in dark mode so the blue parachutist stays visible. */}
+        <div className="nf-sky">
+          <img className="nf-svg" src={`${import.meta.env.BASE_URL}assets/404error.svg`} alt="" width="340" height="340" />
         </div>
-
-        <span className="eyebrow text-brand">{text.eyebrow}</span>
-
-        <div className="mt-2 text-[clamp(4.2rem,10vw,6rem)] leading-none tracking-[-0.045em] text-ink">
-          404
-        </div>
-
-        <h1 className="mt-3 text-[1.6rem] tracking-[-0.025em] text-ink">{text.title}</h1>
-
-        <p className="mt-2.5 text-[0.95rem] text-ink-secondary">{text.description}</p>
-
-        <Button className="mt-7" asChild>
-          <Link to="/">{text.back}</Link>
-        </Button>
-      </Card>
+        <span className="note" aria-hidden="true">{t.note}</span>
+      </div>
+      <Badge variant="eyebrow" className="c-amber">{t.k}</Badge>
+      <h1>{title}</h1>
+      <p>{text}</p>
+      <Button asChild>
+        <Link to={article ? '/blog' : '/'}><Icon name="w" />{back}</Link>
+      </Button>
     </main>
   )
 }

@@ -2,8 +2,9 @@ import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { uploadDocument } from '../lib/storage.js'
+import Icon from './Icon.jsx'
 
-export default function DocumentManagerInput({ value = [], onChange, label = 'Dokumen pendukung', language = 'id' }) {
+export default function DocumentManagerInput({ value = [], onChange, language = 'id' }) {
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -35,17 +36,22 @@ export default function DocumentManagerInput({ value = [], onChange, label = 'Do
     finally { setBusy(false); event.target.value = '' }
   }
 
-  return <section className="sm:col-span-2 rounded-sm2 border border-line bg-panel p-4">
-    <div className="mb-1 text-[0.78rem] font-medium uppercase tracking-wider text-ink-muted">{label}</div>
-    <p className="mb-3 text-xs text-ink-secondary">{language === 'en' ? 'Optional. Leave empty if this item has no documents; the button will be hidden on the portfolio page.' : 'Opsional. Kosongkan jika item ini tidak memiliki dokumen; tombol di halaman portfolio tidak akan ditampilkan.'}</p>
-    {documents.length > 0 && <div className="mb-4 flex flex-col gap-2">{documents.map((doc, index) => <div key={`${doc.url}-${index}`} className="flex items-center gap-3 rounded-sm2 border border-line p-3">
-      <span className="text-ink-muted">{doc.source === 'upload' ? '▤' : '↗'}</span>
-      <div className="min-w-0 flex-1"><Input value={language === 'en' ? (doc.titleEn || '') : (doc.titleId || doc.title || '')} onChange={e => onChange(documents.map((item, i) => i === index ? { ...item, [language === 'en' ? 'titleEn' : 'titleId']: e.target.value, title: item.title || e.target.value } : item))} placeholder={language === 'en' ? 'Document title (English)' : 'Judul dokumen (Indonesia)'} /><p className="mt-1 truncate text-xs text-ink-muted">{doc.source === 'upload' ? (doc.fileName || 'File upload') : (language === 'en' ? 'External link' : 'Tautan eksternal')}</p></div>
-      <Button type="button" variant="destructive" size="xs" onClick={() => onChange(documents.filter((_, i) => i !== index))}>{language === 'en' ? 'Remove' : 'Hapus'}</Button>
-    </div>)}</div>}
-    <div className="mb-4"><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? (language === 'en' ? 'Uploading…' : 'Mengupload…') : (language === 'en' ? '↑ Upload file (PDF / image)' : '↑ Upload file (PDF / gambar)')}</Button><span className="ml-2 text-xs text-ink-muted">{language === 'en' ? 'Max. 20 MB per file' : 'Maks. 20 MB per file'}</span><input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={onFile}/></div>
-    <div className="grid gap-2 sm:grid-cols-2"><Input value={title} onChange={e => setTitle(e.target.value)} placeholder={language === 'en' ? 'Document title (English)' : 'Judul dokumen (Indonesia)'}/><Input value={url} onChange={e => setUrl(e.target.value)} placeholder={language === 'en' ? 'Google Drive link / document URL' : 'Tautan Google Drive / URL dokumen'}/></div>
-    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={addLink}>{language === 'en' ? '+ Add link' : '+ Tambahkan tautan'}</Button>
-    {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
-  </section>
+  const en = language === 'en'
+  return <div className="docs">
+    {documents.map((doc, index) => <div key={`${doc.url}-${index}`} className="doc-item">
+      <Icon name="doc" />
+      <Input className="min-h-[38px] py-1.5" value={en ? (doc.titleEn || '') : (doc.titleId || doc.title || '')} onChange={e => onChange(documents.map((item, i) => i === index ? { ...item, [en ? 'titleEn' : 'titleId']: e.target.value, title: item.title || e.target.value } : item))} placeholder={en ? 'Document title (English)' : 'Judul dokumen (Indonesia)'} aria-label={`${en ? 'Document title' : 'Judul dokumen'} ${index + 1}`} />
+      <Button type="button" variant="danger" className="sm" onClick={() => onChange(documents.filter((_, i) => i !== index))} aria-label={`${en ? 'Remove document' : 'Hapus dokumen'} ${index + 1}`}><Icon name="trash" /></Button>
+    </div>)}
+    <div className="row">
+      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => fileRef.current?.click()}><Icon name="upload" />{busy ? (en ? 'Uploading…' : 'Mengupload…') : (en ? 'Add document' : 'Tambah dokumen')}</Button>
+      <small className="text-ink-muted">{en ? 'PDF / image, max. 20 MB' : 'PDF / gambar, maks. 20 MB'}</small>
+      <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden onChange={onFile} />
+    </div>
+    <div className="two w-full">
+      <Input value={title} onChange={e => setTitle(e.target.value)} placeholder={en ? 'Document title (English)' : 'Judul dokumen (Indonesia)'} aria-label={en ? 'Link title' : 'Judul tautan'} />
+      <div className="inline-row"><Input value={url} onChange={e => setUrl(e.target.value)} placeholder={en ? 'Google Drive link / URL' : 'Tautan Google Drive / URL'} aria-label={en ? 'Document link' : 'Tautan dokumen'} /><Button type="button" variant="outline" size="sm" onClick={addLink}><Icon name="plus" />{en ? 'Link' : 'Tautan'}</Button></div>
+    </div>
+    {error && <p role="alert" className="text-[0.84rem] text-destructive">{error}</p>}
+  </div>
 }
