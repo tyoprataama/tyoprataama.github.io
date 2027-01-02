@@ -130,7 +130,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ── Hero ── */
 /* No overflow clip here: .hero is also .wrap (1180px), and the full-width deck must reach the screen edges. body hides the sideways overflow. */
-.hero { padding: calc(var(--nav-h) + clamp(40px, 7vw, 80px)) 0 0; text-align: center; }
+.hero { padding-top: calc(var(--nav-h) + clamp(40px, 7vw, 80px)); text-align: center; }
 .hello { position: relative; display: inline-flex; align-items: center; gap: 14px; margin-bottom: 26px; }
 .hello .face { width: 92px; height: 92px; border-radius: 50%; border: 1.5px solid var(--line); object-fit: cover; background: var(--soft); }
 .bubble { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 18px 18px 18px 4px; background: var(--surface); box-shadow: var(--shadow); font: 700 1rem var(--display); transform: rotate(-3deg); }
@@ -410,6 +410,7 @@ dialog.doc::backdrop { background: rgba(10, 10, 12, .55); backdrop-filter: blur(
   .deck-zone { height: 270px; margin-top: 34px; }
   .dcard { width: 120px; height: 200px; margin-left: -60px; top: 26px; padding: 11px; border-radius: 18px; }
   .rotor { font-size: .8rem; }
+  .hero-cta { gap: 10px; } .hero-cta > .pill { padding-inline: 16px; } /* keeps both buttons on one row at 360px */
   .dcard .top { font-size: .9rem; } .dcard .top .n { display: none; } /* 120px is too narrow for "Pengalaman 03" */ .dcard .sub { font-size: .68rem; }
   .dcard .art { inset: 70px 14px 18px; } .art.p0 { background-size: 11px 11px; }
   .xrow { grid-template-columns: 1fr; gap: 8px; }
