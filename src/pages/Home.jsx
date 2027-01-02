@@ -17,7 +17,6 @@ import {
   projArt,
   safeHref,
 } from '../lib/helpers.js'
-import Pagination from '../components/Pagination.jsx'
 import DocumentModal from '../components/DocumentModal.jsx'
 import Icon, { Words } from '../components/Icon.jsx'
 import { AboutSkeleton, HeroSkeleton, LatestSkeleton, Sk, WorkSkeleton, XpSkeleton } from '../components/Skeletons.jsx'
@@ -29,16 +28,35 @@ import { pageData } from '../lib/pageData.js'
 import { useOnlineCount } from '../lib/presence.js'
 import { useLanguage } from '../context/LanguageContext.jsx'
 
-const PER_PAGE = 3
 const LATEST = 6
 const pad = (n) => String(n).padStart(2, '0')
 
 // Static copy (kept in code on purpose; move to home_content only if it must be editable from admin).
 const SKILLS = {
-  en: ['OHS / SMK3', 'Hazard Identification & Risk Assessment', 'Industrial Operations', 'Operations Administration', 'Logistics & Procurement', 'Cost Control', 'Data Analysis & Reporting'],
-  id: ['K3 / SMK3', 'Identifikasi & Penilaian Risiko', 'Operasional Industri', 'Administrasi Operasional', 'Logistik & Procurement', 'Cost Control', 'Analisis Data & Pelaporan'],
+  en: ['OHS / SMK3', 'Hazard Identification & Risk Assessment', 'Field Operations', 'Operations Administration', 'Logistics & Procurement', 'Cost Control', 'Data Analysis & Reporting'],
+  id: ['K3 / SMK3', 'Identifikasi & Penilaian Risiko', 'Operasional Lapangan', 'Administrasi Operasional', 'Logistik & Procurement', 'Cost Control', 'Analisis Data & Pelaporan'],
 }
-const HL = { en: ['OHS & risk control', 'field operations', 'procurement', 'cost control'], id: ['K3 & kendali risiko', 'operasional lapangan', 'pengadaan', 'pengendalian biaya'] }
+const HL = { en: ['field work', 'orderly records', 'OHS certification'], id: ['pekerjaan lapangan', 'catatan yang rapi', 'sertifikasi K3'] }
+// Home shows work-related writing only; Personal stays on /blog. The two slugs quote job-application statistics.
+const JOURNAL = {
+  title: 'Pengaruh ROI dan EPS Terhadap Harga Saham Adaro Energy (Studi Pada Perusahaan Batubara di Jakarta Islamic Index Periode 2015-2022)',
+  url: 'https://ejournal.msaresearch.id/index.php/managerium/article/view/30',
+}
+const PUBS = {
+  en: [
+    { when: 'March 2026', badge: 'Journal', c: 'c-sky', title: JOURNAL.title, org: 'Jurnal Managerium', text: 'Journal article based on my undergraduate thesis.', url: JOURNAL.url },
+    { when: 'December 2021', badge: '1st place', c: 'c-lime', title: '1st Place, Crenotech Competition 2021', org: 'PSDKU Madiun, Sekolah Vokasi Universitas Sebelas Maret', text: 'Web, mobile app, and Android innovation category, on the theme “Post-Pandemic Economic Recovery”.' },
+  ],
+  id: [
+    { when: 'Maret 2026', badge: 'Jurnal', c: 'c-sky', title: JOURNAL.title, org: 'Jurnal Managerium', text: 'Artikel jurnal dari skripsi saya.', url: JOURNAL.url },
+    { when: 'Desember 2021', badge: 'Juara 1', c: 'c-lime', title: 'Juara 1 Crenotech Competition 2021', org: 'PSDKU Madiun, Sekolah Vokasi Universitas Sebelas Maret', text: 'Kategori Inovasi dan Teknologi Berbasis Web, Mobile Apps, dan Android, dengan tema “Peningkatan Perekonomian Pasca Pandemi”.' },
+  ],
+}
+const HOME_TAGS = new Set(['Career', 'Farm', 'Finance'])
+const HIDE_ON_HOME = new Set(['career-data-156-lamaran-kerja-2026', 'career-otomasi-cari-kerja-python-ai-2026'])
+// Project stack labels are stored once, in English; Indonesian readers get these.
+const STACK_ID = { 'Data Modeling': 'Pemodelan Data', 'Business Reporting': 'Pelaporan Bisnis', 'Financial Tracking': 'Pencatatan Keuangan', 'Graphic Design': 'Desain Grafis', 'SMK3 Standards': 'Standar SMK3', 'Risk Mitigation': 'Mitigasi Risiko', 'Industrial Hygiene': 'Higiene Industri', 'Regulatory Compliance': 'Kepatuhan Regulasi' }
+const isTeamRepo = (url) => /github\.com\//i.test(url) && !/github\.com\/tyoprataama\b/i.test(url)
 const STEP_C = ['c-coral', 'c-pink', 'c-mint', 'c-blue', 'c-amber', 'c-lime', 'c-violet']
 const RISK = ['#3d8f4a', '#8fb83a', '#e0b22b', '#e07a2b', '#c93b3b']
 const bars = (h) => h.flatMap((n, c) => Array.from({ length: n }, (_, k) => (4 - k) * 5 + c)) // column heights → cells, bottom-up
@@ -56,22 +74,22 @@ const AREA_GRID = [
 ]
 const STEPS = {
   en: [
-    ['OHS / SMK3', 'Run site inspections and safety briefings, and keep SMK3 records complete and ready for audit. Certified AK3 Umum by Kemnaker.', 'safety first'],
-    ['Risk assessment', 'Identify hazards, score each one by likelihood and severity, and put controls where the risk is highest.', 'likelihood × severity'],
-    ['Operations', 'Plan the daily work, brief the crew, check equipment, and track progress against schedule. Three years of it, on four plots.', 'show up early'],
-    ['Administration', 'Keep letters, permits, approvals, and reports in order, on time, and easy to find when someone asks.', 'leave a paper trail'],
-    ['Logistics & procurement', 'Compare vendors, plan purchases, and track stock in and out so the job never waits for materials.', 'in → out, no gaps'],
-    ['Cost control', 'Track cost per site, per item, and per week, compare budget with actual, and find where money leaks.', 'budget vs actual'],
-    ['Data & reporting', 'Turn field records into clear tables and charts a manager can act on. 218 transactions, one annual report.', 'numbers, not guesses'],
+    ['OHS / SMK3', 'Certified AK3 Umum by Kemnaker and assessed competent in OHS by BNSP. My final assignment for the AK3 Umum training was a team OHS audit report on a sugar factory.'],
+    ['Risk assessment', 'Trained to identify hazards, rate their likelihood and severity, and plan controls to match the risk.'],
+    ['Operations', 'Plan daily work, organize workers, check equipment, and follow the schedule from planting to harvest on the family’s land.'],
+    ['Administration', 'Record income and expenses for each plot, keep photo documentation, and prepare the annual report from those records.'],
+    ['Logistics & procurement', 'Learned the procurement process by building Keuanganku, from purchase requests, quotations, orders, and receipts to invoice matching.'],
+    ['Cost control', 'Record costs by plot, category, and season, and compare them before planning the next season.'],
+    ['Data & reporting', 'Turn field records into tables, charts, and an annual report. Comfortable with Excel, with Power BI training from Kominfo.'],
   ],
   id: [
-    ['K3 / SMK3', 'Menjalankan inspeksi dan safety briefing, serta menjaga dokumen SMK3 lengkap dan siap diaudit. Bersertifikat AK3 Umum dari Kemnaker.', 'safety first'],
-    ['Penilaian risiko', 'Mengidentifikasi bahaya, menilai peluang dan keparahannya, lalu memasang pengendalian di titik risiko tertinggi.', 'peluang × keparahan'],
-    ['Operasional', 'Merencanakan kerja harian, memberi arahan kru, mengecek alat, dan memantau progres terhadap jadwal. Tiga tahun di empat lahan.', 'datang lebih awal'],
-    ['Administrasi', 'Menjaga surat, izin, persetujuan, dan laporan tetap rapi, tepat waktu, dan mudah ditemukan saat dibutuhkan.', 'semua tercatat'],
-    ['Logistik & procurement', 'Membandingkan vendor, merencanakan pembelian, dan memantau stok masuk-keluar supaya pekerjaan tidak pernah menunggu material.', 'masuk → keluar, tanpa bolong'],
-    ['Cost control', 'Memantau biaya per lokasi, per barang, dan per minggu, membandingkan anggaran dengan realisasi, lalu menemukan kebocoran.', 'anggaran vs realisasi'],
-    ['Data & laporan', 'Mengubah catatan lapangan menjadi tabel dan grafik yang bisa langsung dipakai atasan. 218 transaksi, satu laporan tahunan.', 'angka, bukan tebakan'],
+    ['K3 / SMK3', 'Bersertifikat AK3 Umum dari Kemnaker dan lulus asesmen kompetensi K3 BNSP. Tugas akhir pelatihan AK3 Umum saya berupa laporan audit K3 pabrik gula yang disusun bersama tim.'],
+    ['Penilaian risiko', 'Terlatih mengenali bahaya, menilai peluang dan keparahannya, lalu menyusun pengendalian sesuai tingkat risikonya.'],
+    ['Operasional', 'Merencanakan kerja harian, mengatur pekerja, mengecek alat, dan memantau jadwal dari tanam sampai panen di lahan keluarga.'],
+    ['Administrasi', 'Mencatat pemasukan dan pengeluaran tiap lahan, menyimpan dokumentasi fotonya, lalu menyusun laporan tahunan dari catatan itu.'],
+    ['Logistik & procurement', 'Mempelajari alur pengadaan dengan membangun Keuanganku, dari permintaan barang, perbandingan penawaran, pesanan, dan penerimaan sampai pencocokan tagihan.'],
+    ['Cost control', 'Mencatat biaya tiap lahan per kategori dan per musim, lalu membandingkannya sebelum menentukan rencana musim berikutnya.'],
+    ['Data & laporan', 'Mengubah catatan lapangan menjadi tabel, grafik, dan laporan tahunan. Terbiasa dengan Excel dan pernah mengikuti pelatihan Power BI dari Kominfo.'],
   ],
 }
 const DECK_COLORS = ['#4763d6', '#b5483f', '#8a55d0', '#2e7a3c', '#a8600b']
@@ -80,31 +98,31 @@ const FACT_C = ['c-blue', 'c-pink', 'c-lime', 'c-violet']
 
 const T = {
   en: {
-    hi: "Hi, I'm Tyo", note: 'AK3 Umum certified', focusOn: 'Skilled in', viewResume: 'View resume', writing: 'Writing',
+    hi: "Hi, I'm Tyo", note: 'AK3 Umum certified', focusOn: 'What I bring', viewResume: 'View resume', writing: 'Writing',
     about: 'About', work: 'Work', xp: 'Experience', contact: 'Contact', sections: 'Sections',
     projectsN: (n) => `${n} projects`, rolesN: (n) => `${n} roles & certificates`, articlesN: (n) => `${n} articles`, sayHello: 'Let’s talk',
-    sayA: 'On site, I bring', sayB: 'and', sayC: 'every call backed by numbers.',
-    howK: 'How I work', howH: 'Seven skills, ready from week one.', howSub: 'From the morning safety briefing to the monthly cost report: the work I can take on for an operations team.',
+    sayA: 'I am used to', sayB: 'and', sayC: ', backed by',
+    howK: 'How I work', howH: 'What I have done and what I have trained for', howSub: 'I handle operations, cost records, and reports for my family’s farm. I learned OHS and procurement through certification and my own projects.',
     workH: 'Proof of work', workSub: 'Real projects with real numbers: field records, annual reports, and the systems I built to run a working farm.',
-    featured: 'Featured', viewProject: 'View project', docs: 'Documents',
-    xpH: 'Track record', xpSub: 'National OHS certification from Kemnaker and BNSP, three years of daily field operations, plus data and software internships.',
+    featured: 'Featured', viewProject: 'View project', teamRepo: 'View team repo', viewRepo: 'View repo', docs: 'Documents',
+    xpH: 'Track record', xpSub: 'Family farm operations since 2023, OHS certification from Kemnaker and BNSP, a React developer internship, and data training from Kominfo.',
     cert: 'Certificate', current: 'Current',
     writeH2: 'How I think, in writing', readAll: 'Read all writing', minRead: 'min read', read: 'Read', pinned: 'pinned', prev: 'Previous', next: 'Next',
-    sendEmail: 'Email me', copyAria: 'Copy email', copied: 'Email copied', target: 'Looking for', online: 'online', awake: 'awake', asleep: 'asleep', visitorsNow: 'people on this site right now', localTime: 'Local time · WIB',
+    sendEmail: 'Email me', copyAria: 'Copy email', copied: 'Email copied', lookingFor: 'Looking for a role in administration, operations, or OHS.', online: 'online', visitorsNow: 'people on this site right now', pubs: 'Publications & awards', pubsH: 'Published and recognized', pubsSub: 'A journal article from my thesis and a first-place finish in a university technology competition.', readArticle: 'Read article', localTime: 'Local time · WIB',
     loading: 'Loading content…',
   },
   id: {
-    hi: 'Halo, saya Tyo', note: 'Bersertifikat AK3 Umum', focusOn: 'Menguasai', viewResume: 'Lihat resume', writing: 'Tulisan',
+    hi: 'Halo, saya Tyo', note: 'Bersertifikat AK3 Umum', focusOn: 'Yang saya bawa', viewResume: 'Lihat resume', writing: 'Tulisan',
     about: 'Tentang', work: 'Pekerjaan', xp: 'Pengalaman', contact: 'Kontak', sections: 'Bagian',
     projectsN: (n) => `${n} proyek`, rolesN: (n) => `${n} peran & sertifikat`, articlesN: (n) => `${n} tulisan`, sayHello: 'Mari bicara',
-    sayA: 'Di lokasi kerja, saya membawa', sayB: 'dan', sayC: 'setiap keputusan didukung angka.',
-    howK: 'Cara saya bekerja', howH: 'Tujuh keahlian, siap sejak minggu pertama.', howSub: 'Dari safety briefing pagi sampai laporan biaya bulanan: pekerjaan yang bisa saya pegang di tim operasional.',
+    sayA: 'Saya terbiasa dengan', sayB: 'dan', sayC: ', dengan bekal',
+    howK: 'Cara saya bekerja', howH: 'Yang sudah saya kerjakan dan yang sudah saya pelajari', howSub: 'Operasional, pencatatan biaya, dan laporan saya kerjakan di usaha tani keluarga. K3 dan pengadaan saya pelajari lewat sertifikasi dan proyek sendiri.',
     workH: 'Bukti kerja', workSub: 'Proyek nyata dengan angka nyata: catatan lapangan, laporan tahunan, dan sistem yang saya bangun untuk menjalankan usaha tani.',
-    featured: 'Unggulan', viewProject: 'Lihat proyek', docs: 'Dokumen',
-    xpH: 'Rekam jejak', xpSub: 'Sertifikasi K3 nasional dari Kemnaker dan BNSP, tiga tahun operasional lapangan harian, serta magang data dan perangkat lunak.',
+    featured: 'Unggulan', viewProject: 'Lihat proyek', teamRepo: 'Lihat repo tim', viewRepo: 'Lihat repo', docs: 'Dokumen',
+    xpH: 'Rekam jejak', xpSub: 'Operasional usaha tani keluarga sejak 2023, sertifikasi K3 dari Kemnaker dan BNSP, magang sebagai React developer, dan pelatihan data dari Kominfo.',
     cert: 'Sertifikat', current: 'Saat ini',
     writeH2: 'Cara saya berpikir, lewat tulisan', readAll: 'Baca semua tulisan', minRead: 'menit baca', read: 'Baca', pinned: 'disematkan', prev: 'Sebelumnya', next: 'Berikutnya',
-    sendEmail: 'Kirim email', copyAria: 'Salin email', copied: 'Email tersalin', target: 'Mencari', online: 'online', awake: 'terjaga', asleep: 'tidur', visitorsNow: 'orang sedang membuka situs ini', localTime: 'Waktu lokal · WIB',
+    sendEmail: 'Kirim email', copyAria: 'Salin email', copied: 'Email tersalin', lookingFor: 'Mencari posisi administrasi, operasional, atau K3.', online: 'online', visitorsNow: 'orang sedang membuka situs ini', pubs: 'Publikasi & prestasi', pubsH: 'Terbit dan berprestasi', pubsSub: 'Artikel jurnal dari skripsi saya dan juara 1 kompetisi teknologi tingkat universitas.', readArticle: 'Baca artikel', localTime: 'Waktu lokal · WIB',
     loading: 'Memuat konten…',
   },
 }
@@ -258,8 +276,7 @@ function useWib() {
   useEffect(() => {
     const tick = () => {
       const time = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false })
-      const h = +time.slice(0, 2)
-      setNow({ time, h, awake: h >= 7 && h < 18 }) // 07:00–17:59 WIB; .clock .bar b in index.css draws the same range
+      setNow({ time })
     }
     tick()
     const id = setInterval(tick, 30000)
@@ -279,8 +296,6 @@ export default function Home() {
   const [content, setContent] = useState(() => pageData().content)
   const [projects, setProjects] = useState(() => pageData().projects)
   const [experiences, setExperiences] = useState(() => pageData().experiences)
-  const [projectPage, setProjectPage] = useState(1)
-  const [experiencePage, setExperiencePage] = useState(1)
   const [step, setStep] = useState('0')
   const [doc, setDoc] = useState(null)
   const [copied, setCopied] = useState(false)
@@ -308,7 +323,7 @@ export default function Home() {
     load('experiences', fetchExperiences({ includeHidden: false }), setExperiences, [])
   }, [])
 
-  useReveal([articles, content, projects, experiences, projectPage, experiencePage, language])
+  useReveal([articles, content, projects, experiences, language])
 
   // Keep the active tab visible when the strip scrolls sideways on phones.
   useEffect(() => {
@@ -320,13 +335,11 @@ export default function Home() {
   }, [step])
 
   const { hero, about, facts, contact } = content ?? DEFAULT_HOME_CONTENT
-  const latest = sortPinnedThenDate(articles ?? []).slice(0, LATEST)
+  const latest = sortPinnedThenDate((articles ?? []).filter((a) => HOME_TAGS.has(a.tag) && !HIDE_ON_HOME.has(a.slug))).slice(0, LATEST)
   const orderedProjects = (projects?.length ? projects : staticProjects)
     .map(toProject)
     .sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
   const orderedExperiences = sortExperiencesPinnedThenDate((experiences?.length ? experiences : staticExperiences).map(toExperience))
-  const visibleProjects = orderedProjects.slice((projectPage - 1) * PER_PAGE, projectPage * PER_PAGE)
-  const visibleExperiences = orderedExperiences.slice((experiencePage - 1) * PER_PAGE, experiencePage * PER_PAGE)
 
   const photo = contact.profileImage
     ? /^https?:/.test(contact.profileImage) ? resolveImageSrc(contact.profileImage) : `${import.meta.env.BASE_URL}${String(contact.profileImage).replace(/^\//, '')}`
@@ -342,11 +355,6 @@ export default function Home() {
     } catch {
       window.location.href = `mailto:${contact.email}`
     }
-  }
-
-  const changePage = (setter, id) => (n) => {
-    setter(n)
-    requestAnimationFrame(() => scrollToId(id))
   }
 
   const slide = (dir) => {
@@ -368,7 +376,7 @@ export default function Home() {
     ['contact', t.contact, t.sayHello],
   ]
   const hl = HL[language]
-  const [stepName, stepText, stepHand] = STEPS[language][+step]
+  const [stepName, stepText] = STEPS[language][+step]
   const [lit, litColor] = AREA_GRID[+step]
 
   return (
@@ -386,6 +394,7 @@ export default function Home() {
 
         {/* The full name is the h1: Google uses it as the result title. */}
         <h1><Words text="Tyo Pratama Priyanto Putra" className="rise" /></h1>
+        <p className="ak3-line">{t.note}</p>{/* the handwritten note beside the photo is hidden on small screens */}
         {content ? (
           <>
             <p className="statement fade-up">{heroTitle(L(hero, 'titleText'))}</p>
@@ -421,7 +430,7 @@ export default function Home() {
       <section className="sec wrap" id="about">
         <div className="sec-head"><div><Badge variant="eyebrow" className="c-blue">{t.about}</Badge></div></div>
         <p className="big-say sr">
-          {t.sayA} <span className="hl b">{hl[0]}</span>, <span className="hl p">{hl[1]}</span>, <span className="hl l">{hl[2]}</span> {t.sayB} <span className="hl s">{hl[3]}</span> — {t.sayC}
+          {t.sayA} <span className="hl b">{hl[0]}</span> {t.sayB} <span className="hl p">{hl[1]}</span>{t.sayC} <span className="hl l">{hl[2]}</span>.
         </p>
         <div className="about-cols sr">
           {content ? (
@@ -474,7 +483,6 @@ export default function Home() {
               <div className="big num">{pad(+step + 1)}</div>
               <h3>{stepName}</h3>
               <p>{stepText}</p>
-              <div className="hand">{stepHand}</div>
             </div>
             <div className="matrix" aria-hidden="true">
               {Array.from({ length: 25 }, (_, i) => (
@@ -498,7 +506,7 @@ export default function Home() {
           {!projects ? (
             <WorkSkeleton label={t.loading} />
           ) : (
-            visibleProjects.map((p, i) => {
+            orderedProjects.map((p, i) => {
               const title = L(p, 'title')
               const art = projArt(p.title)
               const cats = splitCats(isEn ? p.category : p.categoryId || p.category)
@@ -510,7 +518,7 @@ export default function Home() {
                     ) : (
                       <div className={`art ${art.cls}`} aria-hidden="true" />
                     )}
-                    <span className="wn num">{pad((projectPage - 1) * PER_PAGE + i + 1)}</span>
+                    <span className="wn num">{pad(i + 1)}</span>
                   </div>
                   <div className="wbody">
                     <div className="wmeta">
@@ -520,14 +528,14 @@ export default function Home() {
                     <h3>{title}</h3>
                     <p>{L(p, 'description')}</p>
                     {p.stack.length > 0 && (
-                      <div className="stack">{p.stack.map((s) => <span key={s} className={badgeClass(s)}>{s}</span>)}</div>
+                      <div className="stack">{p.stack.map((s) => <span key={s} className={badgeClass(s)}>{(!isEn && STACK_ID[s]) || s}</span>)}</div>
                     )}
                     <div className="wlinks">
                       {p.projectUrl && (
-                        <Button size="sm" asChild><a href={p.projectUrl} target="_blank" rel="noreferrer">{t.viewProject}<Icon name="ne" /></a></Button>
+                        <Button size="sm" asChild><a href={p.projectUrl} target="_blank" rel="noreferrer">{isTeamRepo(p.projectUrl) ? t.teamRepo : t.viewProject}<Icon name="ne" /></a></Button>
                       )}
                       {p.githubUrl && (
-                        <Button variant="outline" size="sm" asChild><a href={p.githubUrl} target="_blank" rel="noreferrer">GitHub<Icon name="ne" /></a></Button>
+                        <Button variant="outline" size="sm" asChild><a href={p.githubUrl} target="_blank" rel="noreferrer">{isTeamRepo(p.githubUrl) ? t.teamRepo : t.viewRepo}<Icon name="ne" /></a></Button>
                       )}
                       {p.documents.length > 0 && (
                         <Button variant="outline" size="sm" onClick={() => setDoc({ item: p, kind: 'document' })}><Icon name="doc" />{t.docs}</Button>
@@ -539,9 +547,6 @@ export default function Home() {
             })
           )}
         </div>
-        {projects && (
-          <Pagination currentPage={projectPage} totalPages={Math.ceil(orderedProjects.length / PER_PAGE)} totalItems={orderedProjects.length} itemsPerPage={PER_PAGE} onPageChange={changePage(setProjectPage, 'work')} />
-        )}
       </section>
 
       {/* ── Experience ── */}
@@ -557,7 +562,7 @@ export default function Home() {
           {!experiences ? (
             <XpSkeleton label={t.loading} />
           ) : (
-            visibleExperiences.map((x) => (
+            orderedExperiences.map((x) => (
               <div className="xrow sr" key={x.id || `${x.role}-${x.period}`}>
                 <div className="xwhen">
                   <span className="num">{L(x, 'period')}</span>
@@ -577,9 +582,32 @@ export default function Home() {
             ))
           )}
         </Card>
-        {experiences && (
-          <Pagination currentPage={experiencePage} totalPages={Math.ceil(orderedExperiences.length / PER_PAGE)} totalItems={orderedExperiences.length} itemsPerPage={PER_PAGE} onPageChange={changePage(setExperiencePage, 'experience')} />
-        )}
+      </section>
+
+      {/* ── Publications & awards (static: two fixed items, no table for them) ── */}
+      <section className="sec wrap" id="awards">
+        <div className="sec-head">
+          <div>
+            <Badge variant="eyebrow" className="c-amber">{t.pubs}</Badge>
+            <h2 className="sr split-host"><Words text={t.pubsH} /></h2>
+          </div>
+          <p>{t.pubsSub}</p>
+        </div>
+        <Card className="xp">
+          {PUBS[language].map((x) => (
+            <div className="xrow sr" key={x.title}>
+              <div className="xwhen"><span className="num">{x.when}</span><Badge className={x.c}>{x.badge}</Badge></div>
+              <div>
+                <h3>{x.title}</h3>
+                <div className="xorg">{x.org}</div>
+                <p>{x.text}</p>
+              </div>
+              <div>
+                {x.url && <Button variant="outline" size="sm" asChild><a href={x.url} target="_blank" rel="noreferrer">{t.readArticle}<Icon name="ne" /></a></Button>}
+              </div>
+            </div>
+          ))}
+        </Card>
       </section>
 
       {/* ── Writing ── */}
@@ -638,7 +666,7 @@ export default function Home() {
           <div>
             <Badge variant="eyebrow" className="c-lime">{L(contact, 'eyebrow')}</Badge>
             <h2>{L(contact, 'titleLead')} <em>{L(contact, 'titleEmphasis')}</em></h2>
-            <p className="say"><b>{L(hero, 'basedIn')}.</b> {t.target}: {L(hero, 'focus')}.</p>
+            <p className="say"><b>{L(hero, 'basedIn')}.</b> {t.lookingFor}</p>
             <div className="mailrow">
               <Button variant="lime" asChild><a href={`mailto:${contact.email}`}>{t.sendEmail}<Icon name="ne" /></a></Button>
               <Button variant="outline" onClick={copyEmail} aria-label={copied ? t.copied : t.copyAria}>
@@ -652,19 +680,17 @@ export default function Home() {
             <div className="clock lime">
               <div className="row"><span>Kediri, ID</span><Badge className="c-blue">{L(hero, 'eyebrow')}</Badge></div>
               <div className="time num">{wib?.time ?? '--:--'}</div>
-              <div className="row" style={{ marginTop: 6 }}>
-                <span style={{ fontWeight: 500 }}>{t.localTime}</span>
-                {wib && <Badge className={wib.awake ? 'c-mint' : 'c-violet'}>{wib.awake ? t.awake : t.asleep}</Badge>}
-              </div>
-              <div className="bar" aria-hidden="true"><b />{wib && <i style={{ left: `${(wib.h / 24) * 100}%` }} />}</div>
+              <div className="row" style={{ marginTop: 6 }}><span style={{ fontWeight: 500 }}>{t.localTime}</span></div>
             </div>
-            <div className="clock visitors" aria-live="polite">
-              <div className="time num">{online ?? '–'}</div>
-              <div className="row" style={{ marginTop: 6 }}>
-                <span style={{ fontWeight: 500 }}>{t.visitorsNow}</span>
-                <Badge className="c-mint"><i className="live-dot" aria-hidden="true" />{t.online}</Badge>
+            {online !== null && (
+              <div className="clock visitors" aria-live="polite">
+                <div className="time num">{online}</div>
+                <div className="row" style={{ marginTop: 6 }}>
+                  <span style={{ fontWeight: 500 }}>{t.visitorsNow}</span>
+                  <Badge className="c-mint"><i className="live-dot" aria-hidden="true" />{t.online}</Badge>
+                </div>
               </div>
-            </div>
+            )}
             <div className="clock">
               <div className="row"><span>AK3 Umum</span><Badge className="c-amber">BNSP · Kemnaker</Badge></div>
               <div className="time" style={{ fontSize: '1.55rem', marginTop: 10, lineHeight: 1.1 }}>{L(hero, 'focus')}</div>

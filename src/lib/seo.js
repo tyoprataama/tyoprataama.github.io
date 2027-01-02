@@ -25,11 +25,11 @@ export function pageMeta(pathname, language) {
       ...base,
       type: 'profile',
       title: isId
-        ? `${NAME} — Ahli K3 Umum, Analisis Data & Operasional`
-        : `${NAME} — Occupational Safety, Data & Operations`,
+        ? `${NAME} | Administrasi, Operasional, dan K3`
+        : `${NAME} | Administration, Operations, and OHS`,
       description: isId
-        ? `${NAME}: lulusan Ekonomi bersertifikat AK3 Umum (Kemnaker & BNSP) dengan 3+ tahun operasional lapangan, siap untuk posisi K3 dan operasional di industri.`
-        : `${NAME}: AK3 Umum–certified economics graduate with 3+ years of field operations, seeking HSE and operations roles in Indonesian industry.`,
+        ? `${NAME}: lulusan Ekonomi bersertifikat AK3 Umum (Kemnaker & BNSP) yang mengurus operasional usaha tani keluarga di Kediri. Terbuka untuk posisi administrasi, operasional, dan K3.`
+        : `${NAME}: economics graduate with AK3 Umum certification (Kemnaker & BNSP) who runs operations for a family farm in Kediri. Open to roles in administration, operations, and OHS.`,
     }
   }
   if (path === '/blog') {
@@ -48,7 +48,7 @@ export function pageMeta(pathname, language) {
   }
   return {
     ...base,
-    title: `404 — ${isId ? 'Halaman Tidak Ditemukan' : 'Page Not Found'} | ${NAME}`,
+    title: `404 | ${isId ? 'Halaman Tidak Ditemukan' : 'Page Not Found'} | ${NAME}`,
     description: NAME,
     robots: NOINDEX_ROBOTS,
   }

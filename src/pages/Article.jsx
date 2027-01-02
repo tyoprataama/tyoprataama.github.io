@@ -140,7 +140,7 @@ export default function Article() {
             <div>
               <div className="k">{isEn ? 'thanks for reading' : 'terima kasih sudah membaca'}</div>
               <h4>Tyo Pratama Priyanto Putra</h4>
-              <p>{isEn ? 'AK3 Umum–certified economics graduate with three years of field operations, open to HSE and operations roles in industry.' : 'Lulusan Ekonomi bersertifikat AK3 Umum dengan tiga tahun pengalaman operasional lapangan, terbuka untuk posisi K3 dan operasional di industri.'}</p>
+              <p>{isEn ? 'Economics graduate with AK3 Umum certification who runs operations for his family’s farm in Kediri. Open to roles in administration, operations, and OHS.' : 'Lulusan Ekonomi bersertifikat AK3 Umum yang mengurus operasional usaha tani keluarga di Kediri. Terbuka untuk posisi administrasi, operasional, dan K3.'}</p>
             </div>
           </Card>
 
